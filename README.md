@@ -52,7 +52,13 @@ le-password.exe -no-ambiguous          # sans 0, O, o, 1, l ni I
 le-password.exe -n 5 | clip            # copie cinq mots de passe dans le presse-papier
 ```
 
+![Options de choix des caractères](assets/options.png)
+
 Si le fichier d'export existe déjà, le programme demande s'il faut l'écraser (`o` pour oui, `n` ou Entrée pour non). Avec `-force`, il l'écrase sans demander. Si la question ne peut pas être posée (entrée redirigée), l'export échoue, sauf avec `-force`.
+
+![Confirmation avant d'écraser le fichier d'export](assets/export-prompt.png)
+
+![Export annulé puis forcé avec -force](assets/export-cancel.png)
 
 Quand la sortie est redirigée (pipe ou fichier), les mots de passe sont écrits bruts, un par ligne, sans cadre ni couleurs.
 
