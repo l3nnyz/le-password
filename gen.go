@@ -5,17 +5,58 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode"
 	"unsafe"
 )
 
-var charClasses = []string{
-	"abcdefghijklmnopqrstuvwxyz",
-	"ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-	"0123456789",
-	"!@#$%^&*()-_=+[]{};:,.<>?/~",
+const (
+	lowercaseLetters = "abcdefghijklmnopqrstuvwxyz"
+	uppercaseLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	digits           = "0123456789"
+	defaultSymbols   = "!@#$%^&*()-_=+[]{};:,.<>?/~"
+	ambiguousChars   = "0Oo1lI"
+)
+
+type charset struct {
+	classes []string
+	pool    string
 }
 
-var pool = strings.Join(charClasses, "")
+func newCharset(symbols string, excludeAmbiguous bool) charset {
+	classes := []string{lowercaseLetters, uppercaseLetters, digits}
+	if symbols != "" {
+		classes = append(classes, symbols)
+	}
+	if excludeAmbiguous {
+		for i, class := range classes {
+			classes[i] = removeChars(class, ambiguousChars)
+		}
+	}
+	return charset{classes: classes, pool: strings.Join(classes, "")}
+}
+
+func removeChars(source, excluded string) string {
+	return strings.Map(func(char rune) rune {
+		if strings.ContainsRune(excluded, char) {
+			return -1
+		}
+		return char
+	}, source)
+}
+
+func parseSymbols(raw string) (string, error) {
+	var symbols strings.Builder
+	for _, char := range raw {
+		isAsciiSymbol := char <= unicode.MaxASCII && (unicode.IsPunct(char) || unicode.IsSymbol(char))
+		if !isAsciiSymbol {
+			return "", fmt.Errorf("caractère %q refusé dans -symbols (symboles ASCII uniquement)", char)
+		}
+		if !strings.ContainsRune(symbols.String(), char) {
+			symbols.WriteRune(char)
+		}
+	}
+	return symbols.String(), nil
+}
 
 const rngBufferSize = 4096
 
@@ -35,15 +76,12 @@ func (r *rng) uint32() (uint32, error) {
 		}
 		r.pos = 0
 	}
-	v := binary.LittleEndian.Uint32(r.buf[r.pos:])
+	randomWord := binary.LittleEndian.Uint32(r.buf[r.pos:])
 	r.pos += 4
-	return v, nil
+	return randomWord, nil
 }
 
 func randomBytes(buf []byte) error {
-	if len(buf) == 0 {
-		return nil
-	}
 	status, _, _ := BCryptGenRandom.Call(
 		0,
 		uintptr(unsafe.Pointer(&buf[0])),
@@ -51,7 +89,7 @@ func randomBytes(buf []byte) error {
 		bcryptUseSystemPreferredRNG,
 	)
 	if status != 0 {
-		return fmt.Errorf("BCryptGenRandom failed (NTSTATUS 0x%08X)", uint32(status))
+		return fmt.Errorf("échec de BCryptGenRandom (NTSTATUS 0x%08X)", uint32(status))
 	}
 	return nil
 }
@@ -59,68 +97,64 @@ func randomBytes(buf []byte) error {
 func randomIndex(r *rng, n int) (int, error) {
 	limit := ^uint32(0) - (^uint32(0) % uint32(n))
 	for {
-		v, err := r.uint32()
+		randomWord, err := r.uint32()
 		if err != nil {
 			return 0, err
 		}
-		if v < limit {
-			return int(v % uint32(n)), nil
+		if randomWord < limit {
+			return int(randomWord % uint32(n)), nil
 		}
 	}
 }
 
-func Generate(length int) (string, error) {
-	return generate(newRNG(), length)
-}
-
-func generate(r *rng, length int) (string, error) {
-	if length < len(charClasses) {
-		return "", fmt.Errorf("length must be at least %d", len(charClasses))
+func generate(r *rng, chars charset, length int) (string, error) {
+	if length < len(chars.classes) {
+		return "", fmt.Errorf("la longueur doit être d'au moins %d", len(chars.classes))
 	}
 
-	out := make([]byte, 0, length)
+	password := make([]byte, 0, length)
 	pick := func(set string) error {
 		i, err := randomIndex(r, len(set))
 		if err != nil {
 			return err
 		}
-		out = append(out, set[i])
+		password = append(password, set[i])
 		return nil
 	}
 
-	for _, set := range charClasses {
+	for _, set := range chars.classes {
 		if err := pick(set); err != nil {
 			return "", err
 		}
 	}
-	for len(out) < length {
-		if err := pick(pool); err != nil {
+	for len(password) < length {
+		if err := pick(chars.pool); err != nil {
 			return "", err
 		}
 	}
 
-	for i := len(out) - 1; i > 0; i-- {
+	for i := len(password) - 1; i > 0; i-- {
 		j, err := randomIndex(r, i+1)
 		if err != nil {
 			return "", err
 		}
-		out[i], out[j] = out[j], out[i]
+		password[i], password[j] = password[j], password[i]
 	}
-	return string(out), nil
+	return string(password), nil
 }
 
-func GenerateMany(length, count int) ([]string, error) {
+func GenerateMany(chars charset, length, count int) ([]string, error) {
 	if count < 1 {
-		return nil, errors.New("count must be at least 1")
+		return nil, errors.New("le nombre doit être d'au moins 1")
 	}
 	r := newRNG()
-	list := make([]string, 0, count)
+	passwords := make([]string, 0, count)
 	for i := 0; i < count; i++ {
-		p, err := generate(r, length)
+		password, err := generate(r, chars, length)
 		if err != nil {
 			return nil, err
 		}
-		list = append(list, p)
+		passwords = append(passwords, password)
 	}
-	return list, nil
+	return passwords, nil
 }

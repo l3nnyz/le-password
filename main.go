@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -10,6 +11,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/term"
 )
 
 var (
@@ -35,94 +37,202 @@ var (
 	passwordStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#04B575"))
 )
 
-// Maximum number of passwords per run: displaying more than a hundred
-// in the console is unreadable, a file can hold more.
 const (
+	maxLength       = 1024
 	maxConsoleCount = 100
 	maxExportCount  = 1000
 )
 
-type model struct {
-	passwords  []string
-	exportPath string
-}
-
-func (m model) Init() tea.Cmd { return tea.Quit }
-
-func (m model) Update(tea.Msg) (tea.Model, tea.Cmd) { return m, nil }
-
-func (m model) View() string {
-	n := len(m.passwords)
-	noun := "passwords"
-	if n == 1 {
-		noun = "password"
-	}
-
-	if m.exportPath != "" {
-		header := countStyle.Render(strconv.Itoa(n)) + labelStyle.Render(noun+" exported to")
-		return "\n" + header + "\n" + boxStyle.Render(passwordStyle.Render(m.exportPath)) + "\n"
-	}
-
-	header := countStyle.Render(strconv.Itoa(n)) + labelStyle.Render(noun+" generated")
-
-	lines := make([]string, n)
-	for i, p := range m.passwords {
-		lines[i] = bulletStyle.Render("› ") + passwordStyle.Render(p)
-	}
-
-	return "\n" + header + "\n" + boxStyle.Render(strings.Join(lines, "\n")) + "\n"
+type options struct {
+	length      int
+	count       int
+	exportPath  string
+	force       bool
+	noSymbols   bool
+	noAmbiguous bool
+	symbols     string
 }
 
 func main() {
-	length := flag.Int("l", 16, "password length")
-	count := flag.Int("n", 1, "number of passwords to generate")
-	export := flag.String("export", "", "export the passwords to this file")
-	flag.Parse()
-
-	maxCount := maxConsoleCount
-	if *export != "" {
-		maxCount = maxExportCount
-	}
-	if *count > maxCount {
-		fmt.Fprintf(os.Stderr, "error: count must be at most %d", maxCount)
-		if *export == "" {
-			fmt.Fprintf(os.Stderr, " (up to %d with -export)", maxExportCount)
-		}
-		fmt.Fprintln(os.Stderr)
-		os.Exit(1)
-	}
-
-	passwords, err := GenerateMany(*length, *count)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "error:", err)
-		os.Exit(1)
-	}
-
-	m := model{passwords: passwords}
-	if *export != "" {
-		path, err := exportPasswords(*export, passwords)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "error:", err)
-			os.Exit(1)
-		}
-		m.exportPath = path
-	}
-
-	if _, err := tea.NewProgram(m, tea.WithInput(nil)).Run(); err != nil {
-		fmt.Fprintln(os.Stderr, "error:", err)
+	if err := run(parseOptions()); err != nil {
+		fmt.Fprintln(os.Stderr, "erreur :", err)
 		os.Exit(1)
 	}
 }
 
-// exportPasswords writes the passwords to path as "1: password" lines
-// and returns the absolute path of the file.
-func exportPasswords(path string, passwords []string) (string, error) {
-	var b strings.Builder
-	for i, p := range passwords {
-		fmt.Fprintf(&b, "%d: %s\n", i+1, p)
+func parseOptions() options {
+	var opts options
+	flag.IntVar(&opts.length, "l", 16, "longueur de chaque mot de passe")
+	flag.IntVar(&opts.count, "n", 1, "nombre de mots de passe à générer")
+	flag.StringVar(&opts.exportPath, "export", "", "exporte les mots de passe dans ce fichier")
+	flag.BoolVar(&opts.force, "force", false, "écrase le fichier d'export sans demander")
+	flag.BoolVar(&opts.noSymbols, "no-symbols", false, "n'utilise aucun symbole")
+	flag.BoolVar(&opts.noAmbiguous, "no-ambiguous", false, "exclut les caractères ambigus ("+ambiguousChars+")")
+	flag.StringVar(&opts.symbols, "symbols", "", "symboles à utiliser (défaut : "+defaultSymbols+")")
+	flag.Parse()
+	return opts
+}
+
+func run(opts options) error {
+	if opts.length > maxLength {
+		return fmt.Errorf("la longueur doit être d'au plus %d", maxLength)
 	}
-	if err := os.WriteFile(path, []byte(b.String()), 0o600); err != nil {
-		return "", err
+	if err := checkCount(opts); err != nil {
+		return err
 	}
-	return filepath.Abs(path)
+	chars, err := buildCharset(opts)
+	if err != nil {
+		return err
+	}
+
+	passwords, err := GenerateMany(chars, opts.length, opts.count)
+	if err != nil {
+		return err
+	}
+
+	if opts.exportPath == "" {
+		printPasswords(passwords)
+		return nil
+	}
+	return exportPasswords(opts.exportPath, opts.force, passwords)
+}
+
+func checkCount(opts options) error {
+	if opts.exportPath != "" {
+		if opts.count > maxExportCount {
+			return fmt.Errorf("le nombre doit être d'au plus %d", maxExportCount)
+		}
+		return nil
+	}
+	if opts.count > maxConsoleCount {
+		return fmt.Errorf("le nombre doit être d'au plus %d (jusqu'à %d avec -export)", maxConsoleCount, maxExportCount)
+	}
+	return nil
+}
+
+func buildCharset(opts options) (charset, error) {
+	if opts.noSymbols && opts.symbols != "" {
+		return charset{}, errors.New("-no-symbols et -symbols ne peuvent pas être utilisés ensemble")
+	}
+	symbols := defaultSymbols
+	if opts.noSymbols {
+		symbols = ""
+	}
+	if opts.symbols != "" {
+		customSymbols, err := parseSymbols(opts.symbols)
+		if err != nil {
+			return charset{}, err
+		}
+		symbols = customSymbols
+	}
+	return newCharset(symbols, opts.noAmbiguous), nil
+}
+
+func isTerminal(file *os.File) bool {
+	return term.IsTerminal(file.Fd())
+}
+
+func header(count int, participle, suffix string) string {
+	label := "mot de passe " + participle
+	if count > 1 {
+		label = "mots de passe " + participle + "s"
+	}
+	return countStyle.Render(strconv.Itoa(count)) + labelStyle.Render(label+suffix)
+}
+
+func printPasswords(passwords []string) {
+	if !isTerminal(os.Stdout) {
+		fmt.Println(strings.Join(passwords, "\n"))
+		return
+	}
+
+	lines := make([]string, len(passwords))
+	for i, password := range passwords {
+		lines[i] = bulletStyle.Render("› ") + passwordStyle.Render(password)
+	}
+	fmt.Print("\n" + header(len(passwords), "généré", "") + "\n" + boxStyle.Render(strings.Join(lines, "\n")) + "\n")
+}
+
+func exportPasswords(path string, force bool, passwords []string) error {
+	if _, err := os.Stat(path); err == nil && !force {
+		overwrite, err := confirmOverwrite(path)
+		if err != nil {
+			return err
+		}
+		if !overwrite {
+			printExportCancelled(path)
+			return nil
+		}
+	}
+
+	var fileContent strings.Builder
+	for i, password := range passwords {
+		fmt.Fprintf(&fileContent, "%d: %s\n", i+1, password)
+	}
+	if err := os.WriteFile(path, []byte(fileContent.String()), 0o600); err != nil {
+		return err
+	}
+
+	absolutePath, err := filepath.Abs(path)
+	if err != nil {
+		return err
+	}
+	if !isTerminal(os.Stdout) {
+		fmt.Println(absolutePath)
+		return nil
+	}
+	fmt.Print("\n" + header(len(passwords), "exporté", " vers") + "\n" + boxStyle.Render(passwordStyle.Render(absolutePath)) + "\n")
+	return nil
+}
+
+func printExportCancelled(path string) {
+	if !isTerminal(os.Stdout) {
+		fmt.Fprintln(os.Stderr, "export annulé :", path, "n'a pas été modifié")
+		return
+	}
+	fmt.Print("\n" + labelStyle.Render("export annulé") + "\n" + boxStyle.Render(passwordStyle.Render(path)+" n'a pas été modifié") + "\n")
+}
+
+func confirmOverwrite(path string) (bool, error) {
+	if !isTerminal(os.Stdin) {
+		return false, fmt.Errorf("%s existe déjà, utilisez -force pour l'écraser", path)
+	}
+	finalPrompt, err := tea.NewProgram(overwritePrompt{path: path}, tea.WithOutput(os.Stderr)).Run()
+	if err != nil {
+		return false, err
+	}
+	return finalPrompt.(overwritePrompt).confirmed, nil
+}
+
+type overwritePrompt struct {
+	path      string
+	answered  bool
+	confirmed bool
+}
+
+func (p overwritePrompt) Init() tea.Cmd { return nil }
+
+func (p overwritePrompt) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	key, isKey := msg.(tea.KeyMsg)
+	if !isKey {
+		return p, nil
+	}
+	switch key.String() {
+	case "o", "O", "y", "Y":
+		p.answered = true
+		p.confirmed = true
+		return p, tea.Quit
+	case "n", "N", "enter", "esc", "ctrl+c":
+		p.answered = true
+		return p, tea.Quit
+	}
+	return p, nil
+}
+
+func (p overwritePrompt) View() string {
+	if p.answered {
+		return ""
+	}
+	return "\n" + labelStyle.Render("Le fichier") + " " + passwordStyle.Render(p.path) +
+		" existe déjà. L'écraser ? " + bulletStyle.Render("[o/N]") + "\n"
 }

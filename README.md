@@ -26,14 +26,18 @@ build.bat
 ## Utilisation
 
 ```sh
-le-password.exe [-l longueur] [-n nombre] [-export fichier]
+le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbols | -symbols "liste"] [-no-ambiguous]
 ```
 
 | Option | Description | Défaut |
 |--------|-------------|--------|
-| `-l`   | Longueur de chaque mot de passe (minimum 4) | `16` |
+| `-l`   | Longueur de chaque mot de passe (minimum 4, ou 3 avec `-no-symbols` ; maximum 1024) | `16` |
 | `-n`   | Nombre de mots de passe à générer (minimum 1, maximum 100 en console, 1000 avec `-export`) | `1` |
 | `-export` | Exporte les mots de passe dans un fichier au lieu de les afficher | aucun |
+| `-force` | Écrase le fichier d'export sans demander de confirmation | désactivé |
+| `-no-symbols` | N'utilise aucun symbole (lettres et chiffres uniquement) | désactivé |
+| `-symbols` | Symboles à utiliser à la place de ceux par défaut (symboles ASCII uniquement) | `!@#$%^&*()-_=+[]{};:,.<>?/~` |
+| `-no-ambiguous` | Exclut les caractères faciles à confondre : `0 O o 1 l I` | désactivé |
 
 Exemples :
 
@@ -42,7 +46,15 @@ le-password.exe                # un mot de passe de 16 caractères
 le-password.exe -l 32          # un mot de passe de 32 caractères
 le-password.exe -l 20 -n 5     # cinq mots de passe de 20 caractères
 le-password.exe -n 3 -export mdp.txt   # trois mots de passe exportés dans mdp.txt
+le-password.exe -no-symbols -l 24      # lettres et chiffres uniquement
+le-password.exe -symbols "!#-_"        # seulement ces symboles
+le-password.exe -no-ambiguous          # sans 0, O, o, 1, l ni I
+le-password.exe -n 5 | clip            # copie cinq mots de passe dans le presse-papier
 ```
+
+Si le fichier d'export existe déjà, le programme demande s'il faut l'écraser (`o` pour oui, `n` ou Entrée pour non). Avec `-force`, il l'écrase sans demander. Si la question ne peut pas être posée (entrée redirigée), l'export échoue, sauf avec `-force`.
+
+Quand la sortie est redirigée (pipe ou fichier), les mots de passe sont écrits bruts, un par ligne, sans cadre ni couleurs.
 
 Avec `-export`, le fichier contient une ligne par mot de passe :
 
@@ -56,12 +68,13 @@ Avec `-export`, le fichier contient une ligne par mot de passe :
 
 | Fichier | Rôle |
 |---------|------|
-| `main.go` | Lecture des options (`flag`) et affichage (Bubble Tea, Lip Gloss) |
-| `gen.go` | Génération des mots de passe |
+| `main.go` | Lecture des options (`flag`), affichage (Lip Gloss) et confirmation d'écrasement (Bubble Tea) |
+| `gen.go` | Jeux de caractères et génération des mots de passe |
 | `imports.go` | Chargement de `bcrypt.dll` et déclaration de `BCryptGenRandom` |
 
-## Dépendances utilisé
+## Dépendances utilisées
 
 - [golang.org/x/sys/windows](https://pkg.go.dev/golang.org/x/sys/windows)
 - [github.com/charmbracelet/bubbletea](https://github.com/charmbracelet/bubbletea)
 - [github.com/charmbracelet/lipgloss](https://github.com/charmbracelet/lipgloss)
+- [github.com/charmbracelet/x/term](https://github.com/charmbracelet/x/tree/main/term)
