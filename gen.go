@@ -35,6 +35,8 @@ type charsetSpec struct {
 	noAmbiguous bool
 	exclude     string
 	minLower    int
+	minUpper    int
+	minDigits   int
 }
 
 func newCharset(spec charsetSpec) charset {
@@ -43,10 +45,10 @@ func newCharset(spec charsetSpec) charset {
 		classes = append(classes, charClass{lowercaseLetters, spec.minLower})
 	}
 	if !spec.noUpper {
-		classes = append(classes, charClass{uppercaseLetters, 0})
+		classes = append(classes, charClass{uppercaseLetters, spec.minUpper})
 	}
 	if !spec.noDigits {
-		classes = append(classes, charClass{digits, 0})
+		classes = append(classes, charClass{digits, spec.minDigits})
 	}
 	if spec.symbols != "" {
 		classes = append(classes, charClass{spec.symbols, 0})

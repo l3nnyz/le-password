@@ -56,6 +56,8 @@ type options struct {
 	symbols     string
 	exclude     string
 	minLower    int
+	minUpper    int
+	minDigits   int
 }
 
 func main() {
@@ -79,6 +81,8 @@ func parseOptions() options {
 	flag.BoolVar(&opts.noDigits, "no-digits", false, "n'utilise aucun chiffre")
 	flag.StringVar(&opts.exclude, "exclude", "", "caractères à exclure")
 	flag.IntVar(&opts.minLower, "min-lower", 0, "nombre minimum de minuscules")
+	flag.IntVar(&opts.minUpper, "min-upper", 0, "nombre minimum de majuscules")
+	flag.IntVar(&opts.minDigits, "min-digits", 0, "nombre minimum de chiffres")
 	flag.Parse()
 	return opts
 }
@@ -146,6 +150,8 @@ func buildCharset(opts options) (charset, error) {
 		noAmbiguous: opts.noAmbiguous,
 		exclude:     opts.exclude,
 		minLower:    opts.minLower,
+		minUpper:    opts.minUpper,
+		minDigits:   opts.minDigits,
 	})
 	if err := chars.validate(); err != nil {
 		return charset{}, err
@@ -160,6 +166,8 @@ func checkMinimums(opts options) error {
 		disabled bool
 	}{
 		{"-min-lower", opts.minLower, opts.noLower},
+		{"-min-upper", opts.minUpper, opts.noUpper},
+		{"-min-digits", opts.minDigits, opts.noDigits},
 	}
 	for _, entry := range minimums {
 		if entry.minimum < 0 {
