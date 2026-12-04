@@ -27,7 +27,7 @@ build.bat
 ## Utilisation
 
 ```sh
-le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbols | -symbols "liste"] [-no-lower] [-no-upper] [-no-digits] [-no-ambiguous] [-exclude "liste"] [-min-lower n] [-min-upper n] [-min-digits n] [-min-symbols n] [-clip]
+le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbols | -symbols "liste"] [-no-lower] [-no-upper] [-no-digits] [-no-ambiguous] [-exclude "liste"] [-min-lower n] [-min-upper n] [-min-digits n] [-min-symbols n] [-json | -csv] [-clip]
 ```
 
 | Option | Description | Défaut |
@@ -44,6 +44,8 @@ le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbol
 | `-no-digits` | N'utilise aucun chiffre | désactivé |
 | `-exclude` | Caractères à exclure des mots de passe | aucun |
 | `-min-lower`, `-min-upper`, `-min-digits`, `-min-symbols` | Nombre minimum de caractères de chaque catégorie | `0` (au moins un par catégorie active) |
+| `-json` | Écrit les mots de passe au format JSON (console ou `-export`), incompatible avec `-clip` et `-csv` | désactivé |
+| `-csv` | Écrit les mots de passe au format CSV (colonnes `index,password`), incompatible avec `-clip` et `-json` | désactivé |
 | `-clip` | Copie dans le presse-papier sans afficher (incompatible avec `-export`) | désactivé |
 
 Exemples :
@@ -93,6 +95,7 @@ Avec `-export`, le fichier contient une ligne par mot de passe :
 | `main.go` | Lecture des options (`flag`), affichage (Lip Gloss) et confirmation d'écrasement (Bubble Tea) |
 | `gen.go` | Jeux de caractères et génération des mots de passe |
 | `clipboard.go` | Copie dans le presse-papier |
+| `format.go` | Formats de sortie structurés (JSON, CSV) |
 | `imports.go` | Chargement des DLL Windows et déclaration de leurs fonctions |
 
 ## Dépendances utilisées

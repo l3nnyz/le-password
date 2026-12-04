@@ -60,6 +60,8 @@ type options struct {
 	minDigits   int
 	minSymbols  int
 	clip        bool
+	json        bool
+	csv         bool
 }
 
 func main() {
@@ -87,6 +89,8 @@ func parseOptions() options {
 	flag.IntVar(&opts.minDigits, "min-digits", 0, "nombre minimum de chiffres")
 	flag.IntVar(&opts.minSymbols, "min-symbols", 0, "nombre minimum de symboles")
 	flag.BoolVar(&opts.clip, "clip", false, "copie dans le presse-papier sans afficher")
+	flag.BoolVar(&opts.json, "json", false, "écrit les mots de passe au format JSON")
+	flag.BoolVar(&opts.csv, "csv", false, "écrit les mots de passe au format CSV")
 	flag.Parse()
 	return opts
 }
@@ -94,6 +98,12 @@ func parseOptions() options {
 func run(opts options) error {
 	if opts.clip && opts.exportPath != "" {
 		return errors.New("-clip et -export ne peuvent pas être utilisés ensemble")
+	}
+	if opts.json && opts.csv {
+		return errors.New("-json et -csv ne peuvent pas être utilisés ensemble")
+	}
+	if opts.clip && (opts.json || opts.csv) {
+		return errors.New("-clip ne peut pas être utilisé avec -json ou -csv")
 	}
 	if opts.length > maxLength {
 		return fmt.Errorf("la longueur doit être d'au plus %d", maxLength)
@@ -111,6 +121,13 @@ func run(opts options) error {
 		return err
 	}
 
+	if document, isStructured := structuredOutput(opts, passwords); isStructured {
+		if opts.exportPath == "" {
+			fmt.Print(document)
+			return nil
+		}
+		return writeExport(opts.exportPath, opts.force, document, len(passwords))
+	}
 	if opts.clip {
 		return clipPasswords(passwords)
 	}
@@ -229,6 +246,14 @@ func printPasswords(passwords []string) {
 }
 
 func exportPasswords(path string, force bool, passwords []string) error {
+	var fileContent strings.Builder
+	for i, password := range passwords {
+		fmt.Fprintf(&fileContent, "%d: %s\n", i+1, password)
+	}
+	return writeExport(path, force, fileContent.String(), len(passwords))
+}
+
+func writeExport(path string, force bool, fileContent string, passwordCount int) error {
 	if _, err := os.Stat(path); err == nil && !force {
 		overwrite, err := confirmOverwrite(path)
 		if err != nil {
@@ -240,11 +265,7 @@ func exportPasswords(path string, force bool, passwords []string) error {
 		}
 	}
 
-	var fileContent strings.Builder
-	for i, password := range passwords {
-		fmt.Fprintf(&fileContent, "%d: %s\n", i+1, password)
-	}
-	if err := os.WriteFile(path, []byte(fileContent.String()), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(fileContent), 0o600); err != nil {
 		return err
 	}
 
@@ -256,7 +277,7 @@ func exportPasswords(path string, force bool, passwords []string) error {
 		fmt.Println(absolutePath)
 		return nil
 	}
-	fmt.Print("\n" + header(len(passwords), "exporté", " vers") + "\n" + boxStyle.Render(passwordStyle.Render(absolutePath)) + "\n")
+	fmt.Print("\n" + header(passwordCount, "exporté", " vers") + "\n" + boxStyle.Render(passwordStyle.Render(absolutePath)) + "\n")
 	return nil
 }
 
