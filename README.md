@@ -27,7 +27,7 @@ build.bat
 ## Utilisation
 
 ```sh
-le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbols | -symbols "liste"] [-no-lower] [-no-upper] [-no-digits] [-digits] [-no-ambiguous] [-exclude "liste"] [-min-lower n] [-min-upper n] [-min-digits n] [-min-symbols n] [-group n] [-json | -csv] [-clip]
+le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbols | -symbols "liste"] [-no-lower] [-no-upper] [-no-digits] [-digits] [-no-ambiguous] [-exclude "liste"] [-min-lower n] [-min-upper n] [-min-digits n] [-min-symbols n] [-group n [-sep texte]] [-json | -csv] [-clip]
 ```
 
 | Option | Description | Défaut |
@@ -45,7 +45,8 @@ le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbol
 | `-digits` | N'utilise que des chiffres, par exemple pour un code PIN (incompatible avec `-no-digits` et `-symbols`) | désactivé |
 | `-exclude` | Caractères à exclure des mots de passe | aucun |
 | `-min-lower`, `-min-upper`, `-min-digits`, `-min-symbols` | Nombre minimum de caractères de chaque catégorie | `0` (au moins un par catégorie active) |
-| `-group` | Sépare chaque mot de passe en groupes de n caractères par des tirets (la longueur `-l` ne compte pas les tirets) | `0` (désactivé) |
+| `-group` | Sépare chaque mot de passe en groupes de n caractères (la longueur `-l` ne compte pas les séparateurs) | `0` (désactivé) |
+| `-sep` | Séparateur placé entre les groupes de `-group` | `-` |
 | `-json` | Écrit les mots de passe au format JSON (console ou `-export`), incompatible avec `-clip` et `-csv` | désactivé |
 | `-csv` | Écrit les mots de passe au format CSV (colonnes `index,password`), incompatible avec `-clip` et `-json` | désactivé |
 | `-clip` | Copie dans le presse-papier sans afficher (incompatible avec `-export`) | désactivé |
