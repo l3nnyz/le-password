@@ -42,7 +42,7 @@ le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbol
 | `-no-upper` | N'utilise aucune majuscule | désactivé |
 | `-no-digits` | N'utilise aucun chiffre | désactivé |
 | `-exclude` | Caractères à exclure des mots de passe | aucun |
-| `-min-lower`, `-min-upper`, `-min-digits` | Nombre minimum de minuscules, de majuscules ou de chiffres | `0` (au moins un par défaut) |
+| `-min-lower`, `-min-upper`, `-min-digits`, `-min-symbols` | Nombre minimum de minuscules, de majuscules, de chiffres ou de symboles | `0` (au moins un par défaut) |
 
 Exemples :
 
