@@ -2,14 +2,15 @@
 
 Générateur de mots de passe en ligne de commande pour **Windows**, écrit en Go.
 
-Les mots de passe sont générés à partir du générateur aléatoire cryptographique de Windows (`BCryptGenRandom`, via `bcrypt.dll`) et affichés dans la console.
+Les mots de passe sont générés à partir du générateur aléatoire cryptographique de Windows (`BCryptGenRandom`, via `bcrypt.dll`) et affichés dans la console, copiés dans le presse-papier ou exportés dans un fichier.
 
 ![Capture de le-password](assets/screenshot.png)
 
 ## Fonctionnalités
 
 - Aléatoire cryptographique fourni directement par l'API Windows CNG (`BCryptGenRandom`).
-- Chaque mot de passe contient au moins une minuscule, une majuscule, un chiffre et un symbole.
+- Chaque mot de passe contient au moins une minuscule, une majuscule, un chiffre et un symbole (sauf avec `-no-symbols`).
+- Copie dans le presse-papier sans affichage avec `-clip`.
 
 ## Prérequis
 
@@ -26,7 +27,7 @@ build.bat
 ## Utilisation
 
 ```sh
-le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbols | -symbols "liste"] [-no-ambiguous]
+le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbols | -symbols "liste"] [-no-ambiguous] [-clip]
 ```
 
 | Option | Description | Défaut |
@@ -42,7 +43,8 @@ le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbol
 | `-no-upper` | N'utilise aucune majuscule | désactivé |
 | `-no-digits` | N'utilise aucun chiffre | désactivé |
 | `-exclude` | Caractères à exclure des mots de passe | aucun |
-| `-min-lower`, `-min-upper`, `-min-digits`, `-min-symbols` | Nombre minimum de minuscules, de majuscules, de chiffres ou de symboles | `0` (au moins un par défaut) |
+| `-min-lower`, `-min-upper`, `-min-digits`, `-min-symbols` | Nombre minimum de caractères de chaque catégorie | `0` (au moins un par catégorie active) |
+| `-clip` | Copie dans le presse-papier sans afficher (incompatible avec `-export`) | désactivé |
 
 Exemples :
 
@@ -54,7 +56,7 @@ le-password.exe -n 3 -export mdp.txt   # trois mots de passe exportés dans mdp.
 le-password.exe -no-symbols -l 24      # lettres et chiffres uniquement
 le-password.exe -symbols "!#-_"        # seulement ces symboles
 le-password.exe -no-ambiguous          # sans 0, O, o, 1, l ni I
-le-password.exe -n 5 | clip            # copie cinq mots de passe dans le presse-papier
+le-password.exe -clip                  # copie un mot de passe sans l'afficher
 ```
 
 ![Options de choix des caractères](assets/options.png)
@@ -64,6 +66,8 @@ Si le fichier d'export existe déjà, le programme demande s'il faut l'écraser 
 ![Confirmation avant d'écraser le fichier d'export](assets/export-prompt.png)
 
 ![Export annulé puis forcé avec -force](assets/export-cancel.png)
+
+Avec `-clip`, le contenu est exclu de l'historique du presse-papier de Windows. Il y reste jusqu'à la prochaine copie.
 
 Quand la sortie est redirigée (pipe ou fichier), les mots de passe sont écrits bruts, un par ligne, sans cadre ni couleurs.
 
@@ -81,7 +85,8 @@ Avec `-export`, le fichier contient une ligne par mot de passe :
 |---------|------|
 | `main.go` | Lecture des options (`flag`), affichage (Lip Gloss) et confirmation d'écrasement (Bubble Tea) |
 | `gen.go` | Jeux de caractères et génération des mots de passe |
-| `imports.go` | Chargement de `bcrypt.dll` et déclaration de `BCryptGenRandom` |
+| `clipboard.go` | Copie dans le presse-papier |
+| `imports.go` | Chargement des DLL Windows et déclaration de leurs fonctions |
 
 ## Dépendances utilisées
 

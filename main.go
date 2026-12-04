@@ -59,6 +59,7 @@ type options struct {
 	minUpper    int
 	minDigits   int
 	minSymbols  int
+	clip        bool
 }
 
 func main() {
@@ -85,11 +86,15 @@ func parseOptions() options {
 	flag.IntVar(&opts.minUpper, "min-upper", 0, "nombre minimum de majuscules")
 	flag.IntVar(&opts.minDigits, "min-digits", 0, "nombre minimum de chiffres")
 	flag.IntVar(&opts.minSymbols, "min-symbols", 0, "nombre minimum de symboles")
+	flag.BoolVar(&opts.clip, "clip", false, "copie dans le presse-papier sans afficher")
 	flag.Parse()
 	return opts
 }
 
 func run(opts options) error {
+	if opts.clip && opts.exportPath != "" {
+		return errors.New("-clip et -export ne peuvent pas être utilisés ensemble")
+	}
 	if opts.length > maxLength {
 		return fmt.Errorf("la longueur doit être d'au plus %d", maxLength)
 	}
@@ -106,6 +111,9 @@ func run(opts options) error {
 		return err
 	}
 
+	if opts.clip {
+		return clipPasswords(passwords)
+	}
 	if opts.exportPath == "" {
 		printPasswords(passwords)
 		return nil
@@ -194,6 +202,17 @@ func header(count int, participle, suffix string) string {
 		label = "mots de passe " + participle + "s"
 	}
 	return countStyle.Render(strconv.Itoa(count)) + labelStyle.Render(label+suffix)
+}
+
+func clipPasswords(passwords []string) error {
+	if err := copyToClipboard(strings.Join(passwords, "\r\n")); err != nil {
+		return err
+	}
+	if !isTerminal(os.Stdout) {
+		return nil
+	}
+	fmt.Print("\n" + header(len(passwords), "copié", " dans le presse-papier") + "\n")
+	return nil
 }
 
 func printPasswords(passwords []string) {
