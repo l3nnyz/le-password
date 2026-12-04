@@ -17,8 +17,13 @@ const (
 	ambiguousChars   = "0Oo1lI"
 )
 
+type charClass struct {
+	chars   string
+	minimum int
+}
+
 type charset struct {
-	classes []string
+	classes []charClass
 	pool    string
 }
 
@@ -28,28 +33,55 @@ type charsetSpec struct {
 	noUpper     bool
 	noDigits    bool
 	noAmbiguous bool
+	exclude     string
+	minLower    int
 }
 
 func newCharset(spec charsetSpec) charset {
-	var classes []string
+	var classes []charClass
 	if !spec.noLower {
-		classes = append(classes, lowercaseLetters)
+		classes = append(classes, charClass{lowercaseLetters, spec.minLower})
 	}
 	if !spec.noUpper {
-		classes = append(classes, uppercaseLetters)
+		classes = append(classes, charClass{uppercaseLetters, 0})
 	}
 	if !spec.noDigits {
-		classes = append(classes, digits)
+		classes = append(classes, charClass{digits, 0})
 	}
 	if spec.symbols != "" {
-		classes = append(classes, spec.symbols)
+		classes = append(classes, charClass{spec.symbols, 0})
 	}
+
+	excluded := spec.exclude
 	if spec.noAmbiguous {
-		for i, class := range classes {
-			classes[i] = removeChars(class, ambiguousChars)
+		excluded += ambiguousChars
+	}
+	var pool strings.Builder
+	for i, class := range classes {
+		classes[i].chars = removeChars(class.chars, excluded)
+		pool.WriteString(classes[i].chars)
+	}
+	return charset{classes: classes, pool: pool.String()}
+}
+
+func (c charset) validate() error {
+	if len(c.classes) == 0 {
+		return errors.New("aucun caractère disponible avec ces options")
+	}
+	for _, class := range c.classes {
+		if class.chars == "" {
+			return errors.New("une catégorie de caractères est vide avec ces options")
 		}
 	}
-	return charset{classes: classes, pool: strings.Join(classes, "")}
+	return nil
+}
+
+func (c charset) requiredLength() int {
+	required := 0
+	for _, class := range c.classes {
+		required += max(1, class.minimum)
+	}
+	return required
 }
 
 func removeChars(source, excluded string) string {
@@ -125,8 +157,9 @@ func randomIndex(r *rng, n int) (int, error) {
 }
 
 func generate(r *rng, chars charset, length int) (string, error) {
-	if length < len(chars.classes) {
-		return "", fmt.Errorf("la longueur doit être d'au moins %d", len(chars.classes))
+	required := chars.requiredLength()
+	if length < required {
+		return "", fmt.Errorf("la longueur doit être d'au moins %d", required)
 	}
 
 	password := make([]byte, 0, length)
@@ -139,9 +172,11 @@ func generate(r *rng, chars charset, length int) (string, error) {
 		return nil
 	}
 
-	for _, set := range chars.classes {
-		if err := pick(set); err != nil {
-			return "", err
+	for _, class := range chars.classes {
+		for n := 0; n < max(1, class.minimum); n++ {
+			if err := pick(class.chars); err != nil {
+				return "", err
+			}
 		}
 	}
 	for len(password) < length {
