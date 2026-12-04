@@ -38,3 +38,14 @@ func renderCSV(passwords []string) string {
 	}
 	return document.String()
 }
+
+func groupPassword(password string, groupSize int, separator string) string {
+	var grouped strings.Builder
+	for start := 0; start < len(password); start += groupSize {
+		if start > 0 {
+			grouped.WriteString(separator)
+		}
+		grouped.WriteString(password[start:min(start+groupSize, len(password))])
+	}
+	return grouped.String()
+}

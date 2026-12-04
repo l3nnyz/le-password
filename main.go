@@ -63,6 +63,7 @@ type options struct {
 	json        bool
 	csv         bool
 	digitsOnly  bool
+	groupSize   int
 }
 
 func main() {
@@ -91,6 +92,7 @@ func parseOptions() options {
 	flag.IntVar(&opts.minDigits, "min-digits", 0, "nombre minimum de chiffres")
 	flag.IntVar(&opts.minSymbols, "min-symbols", 0, "nombre minimum de symboles")
 	flag.BoolVar(&opts.clip, "clip", false, "copie dans le presse-papier sans afficher")
+	flag.IntVar(&opts.groupSize, "group", 0, "sépare les mots de passe en groupes de cette taille")
 	flag.BoolVar(&opts.json, "json", false, "écrit les mots de passe au format JSON")
 	flag.BoolVar(&opts.csv, "csv", false, "écrit les mots de passe au format CSV")
 	flag.Parse()
@@ -100,6 +102,9 @@ func parseOptions() options {
 func run(opts options) error {
 	if opts.clip && opts.exportPath != "" {
 		return errors.New("-clip et -export ne peuvent pas être utilisés ensemble")
+	}
+	if opts.groupSize < 0 {
+		return errors.New("-group ne peut pas être négatif")
 	}
 	if opts.json && opts.csv {
 		return errors.New("-json et -csv ne peuvent pas être utilisés ensemble")
@@ -123,6 +128,11 @@ func run(opts options) error {
 		return err
 	}
 
+	if opts.groupSize > 0 {
+		for i, password := range passwords {
+			passwords[i] = groupPassword(password, opts.groupSize, "-")
+		}
+	}
 	if document, isStructured := structuredOutput(opts, passwords); isStructured {
 		if opts.exportPath == "" {
 			fmt.Print(document)
