@@ -27,7 +27,7 @@ build.bat
 ## Utilisation
 
 ```sh
-le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbols | -symbols "liste"] [-no-ambiguous] [-clip]
+le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbols | -symbols "liste"] [-no-lower] [-no-upper] [-no-digits] [-no-ambiguous] [-exclude "liste"] [-min-lower n] [-min-upper n] [-min-digits n] [-min-symbols n] [-clip]
 ```
 
 | Option | Description | Défaut |
@@ -56,10 +56,17 @@ le-password.exe -n 3 -export mdp.txt   # trois mots de passe exportés dans mdp.
 le-password.exe -no-symbols -l 24      # lettres et chiffres uniquement
 le-password.exe -symbols "!#-_"        # seulement ces symboles
 le-password.exe -no-ambiguous          # sans 0, O, o, 1, l ni I
+le-password.exe -no-digits             # sans aucun chiffre
+le-password.exe -no-upper -l 24        # sans majuscule
+le-password.exe -exclude "aeiou"       # sans voyelles minuscules
+le-password.exe -min-digits 6 -l 20    # au moins six chiffres
+le-password.exe -min-upper 3 -min-symbols 4 -l 24   # au moins trois majuscules et quatre symboles
 le-password.exe -clip                  # copie un mot de passe sans l'afficher
 ```
 
 ![Options de choix des caractères](assets/options.png)
+
+![Contrôle des caractères avec -no-digits, -exclude, -min-digits et -min-symbols](assets/controle-caracteres.png)
 
 Si le fichier d'export existe déjà, le programme demande s'il faut l'écraser (`o` pour oui, `n` ou Entrée pour non). Avec `-force`, il l'écrase sans demander. Si la question ne peut pas être posée (entrée redirigée), l'export échoue, sauf avec `-force`.
 
