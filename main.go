@@ -49,6 +49,9 @@ type options struct {
 	exportPath  string
 	force       bool
 	noSymbols   bool
+	noLower     bool
+	noUpper     bool
+	noDigits    bool
 	noAmbiguous bool
 	symbols     string
 }
@@ -69,6 +72,9 @@ func parseOptions() options {
 	flag.BoolVar(&opts.noSymbols, "no-symbols", false, "n'utilise aucun symbole")
 	flag.BoolVar(&opts.noAmbiguous, "no-ambiguous", false, "exclut les caractères ambigus ("+ambiguousChars+")")
 	flag.StringVar(&opts.symbols, "symbols", "", "symboles à utiliser (défaut : "+defaultSymbols+")")
+	flag.BoolVar(&opts.noLower, "no-lower", false, "n'utilise aucune minuscule")
+	flag.BoolVar(&opts.noUpper, "no-upper", false, "n'utilise aucune majuscule")
+	flag.BoolVar(&opts.noDigits, "no-digits", false, "n'utilise aucun chiffre")
 	flag.Parse()
 	return opts
 }
@@ -125,7 +131,17 @@ func buildCharset(opts options) (charset, error) {
 		}
 		symbols = customSymbols
 	}
-	return newCharset(symbols, opts.noAmbiguous), nil
+	chars := newCharset(charsetSpec{
+		symbols:     symbols,
+		noLower:     opts.noLower,
+		noUpper:     opts.noUpper,
+		noDigits:    opts.noDigits,
+		noAmbiguous: opts.noAmbiguous,
+	})
+	if chars.pool == "" {
+		return charset{}, errors.New("aucun caractère disponible avec ces options")
+	}
+	return chars, nil
 }
 
 func isTerminal(file *os.File) bool {

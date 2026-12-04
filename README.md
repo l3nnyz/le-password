@@ -38,6 +38,9 @@ le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbol
 | `-no-symbols` | N'utilise aucun symbole (lettres et chiffres uniquement) | désactivé |
 | `-symbols` | Symboles à utiliser à la place de ceux par défaut (symboles ASCII uniquement) | `!@#$%^&*()-_=+[]{};:,.<>?/~` |
 | `-no-ambiguous` | Exclut les caractères faciles à confondre : `0 O o 1 l I` | désactivé |
+| `-no-lower` | N'utilise aucune minuscule | désactivé |
+| `-no-upper` | N'utilise aucune majuscule | désactivé |
+| `-no-digits` | N'utilise aucun chiffre | désactivé |
 
 Exemples :
 

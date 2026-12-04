@@ -22,12 +22,29 @@ type charset struct {
 	pool    string
 }
 
-func newCharset(symbols string, excludeAmbiguous bool) charset {
-	classes := []string{lowercaseLetters, uppercaseLetters, digits}
-	if symbols != "" {
-		classes = append(classes, symbols)
+type charsetSpec struct {
+	symbols     string
+	noLower     bool
+	noUpper     bool
+	noDigits    bool
+	noAmbiguous bool
+}
+
+func newCharset(spec charsetSpec) charset {
+	var classes []string
+	if !spec.noLower {
+		classes = append(classes, lowercaseLetters)
 	}
-	if excludeAmbiguous {
+	if !spec.noUpper {
+		classes = append(classes, uppercaseLetters)
+	}
+	if !spec.noDigits {
+		classes = append(classes, digits)
+	}
+	if spec.symbols != "" {
+		classes = append(classes, spec.symbols)
+	}
+	if spec.noAmbiguous {
 		for i, class := range classes {
 			classes[i] = removeChars(class, ambiguousChars)
 		}
