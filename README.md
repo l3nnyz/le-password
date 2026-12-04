@@ -66,12 +66,19 @@ le-password.exe -no-upper -l 24        # sans majuscule
 le-password.exe -exclude "aeiou"       # sans voyelles minuscules
 le-password.exe -min-digits 6 -l 20    # au moins six chiffres
 le-password.exe -min-upper 3 -min-symbols 4 -l 24   # au moins trois majuscules et quatre symboles
+le-password.exe -digits -l 6           # code PIN à six chiffres
+le-password.exe -group 4 -l 16         # groupes de quatre caractères séparés par des tirets
+le-password.exe -group 5 -sep " " -digits -l 10   # deux groupes de cinq chiffres séparés par une espace
+le-password.exe -json -n 5             # cinq mots de passe au format JSON
+le-password.exe -csv -n 20 -export mdp.csv   # vingt mots de passe exportés au format CSV
 le-password.exe -clip                  # copie un mot de passe sans l'afficher
 ```
 
 ![Options de choix des caractères](assets/options.png)
 
 ![Contrôle des caractères avec -no-digits, -exclude, -min-digits et -min-symbols](assets/controle-caracteres.png)
+
+![Formats de sortie avec -digits, -group, -json et -csv](assets/formats.png)
 
 Si le fichier d'export existe déjà, le programme demande s'il faut l'écraser (`o` pour oui, `n` ou Entrée pour non). Avec `-force`, il l'écrase sans demander. Si la question ne peut pas être posée (entrée redirigée), l'export échoue, sauf avec `-force`.
 
