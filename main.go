@@ -62,6 +62,7 @@ type options struct {
 	clip        bool
 	json        bool
 	csv         bool
+	digitsOnly  bool
 }
 
 func main() {
@@ -83,6 +84,7 @@ func parseOptions() options {
 	flag.BoolVar(&opts.noLower, "no-lower", false, "n'utilise aucune minuscule")
 	flag.BoolVar(&opts.noUpper, "no-upper", false, "n'utilise aucune majuscule")
 	flag.BoolVar(&opts.noDigits, "no-digits", false, "n'utilise aucun chiffre")
+	flag.BoolVar(&opts.digitsOnly, "digits", false, "n'utilise que des chiffres (code PIN)")
 	flag.StringVar(&opts.exclude, "exclude", "", "caractères à exclure")
 	flag.IntVar(&opts.minLower, "min-lower", 0, "nombre minimum de minuscules")
 	flag.IntVar(&opts.minUpper, "min-upper", 0, "nombre minimum de majuscules")
@@ -152,6 +154,17 @@ func checkCount(opts options) error {
 }
 
 func buildCharset(opts options) (charset, error) {
+	if opts.digitsOnly {
+		if opts.noDigits {
+			return charset{}, errors.New("-digits et -no-digits ne peuvent pas être utilisés ensemble")
+		}
+		if opts.symbols != "" {
+			return charset{}, errors.New("-digits et -symbols ne peuvent pas être utilisés ensemble")
+		}
+		opts.noLower = true
+		opts.noUpper = true
+		opts.noSymbols = true
+	}
 	if opts.noSymbols && opts.symbols != "" {
 		return charset{}, errors.New("-no-symbols et -symbols ne peuvent pas être utilisés ensemble")
 	}
