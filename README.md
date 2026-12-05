@@ -124,6 +124,7 @@ Avec `-export`, le fichier contient une ligne par mot de passe :
 | `gen.go` | Jeux de caractères et génération des mots de passe |
 | `clipboard.go` | Copie dans le presse-papier |
 | `format.go` | Formats de sortie structurés (JSON, CSV) |
+| `help.go` | Aide affichée par `-help` (options regroupées par thème et exemples) |
 | `imports.go` | Chargement des DLL Windows et déclaration de leurs fonctions |
 
 ## Dépendances utilisées
