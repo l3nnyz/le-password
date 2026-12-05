@@ -92,6 +92,12 @@ le-password.exe -clip                  # copie un mot de passe sans l'afficher
 
 ![Formats de sortie avec -digits, -group, -json et -csv](assets/formats.png)
 
+![Premier caractère toujours une lettre avec -start-letter](assets/start-letter.png)
+
+![Contrôle des répétitions et des textes ajoutés avec -no-repeat, -prefix et -suffix](assets/no-repeat-affixes.png)
+
+![Alphabets précis avec -hex, -base32 et -base64](assets/encodages.png)
+
 Si le fichier d'export existe déjà, le programme demande s'il faut l'écraser (`o` pour oui, `n` ou Entrée pour non). Avec `-force`, il l'écrase sans demander. Si la question ne peut pas être posée (entrée redirigée), l'export échoue, sauf avec `-force`.
 
 ![Confirmation avant d'écraser le fichier d'export](assets/export-prompt.png)
