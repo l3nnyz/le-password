@@ -15,12 +15,14 @@ const (
 	digits           = "0123456789"
 	defaultSymbols   = "!@#$%^&*()-_=+[]{};:,.<>?/~"
 	ambiguousChars   = "0Oo1lI"
+	hexAlphabet      = "0123456789abcdef"
+	base32Alphabet   = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+	base64Alphabet   = uppercaseLetters + lowercaseLetters + digits + "+/"
 )
 
 type charClass struct {
-	chars     string
-	minimum   int
-	isLetters bool
+	chars   string
+	minimum int
 }
 
 type charset struct {
@@ -31,6 +33,7 @@ type charset struct {
 }
 
 type charsetSpec struct {
+	alphabet    string
 	symbols     string
 	noLower     bool
 	noUpper     bool
@@ -46,20 +49,31 @@ type charsetSpec struct {
 }
 
 func newCharset(spec charsetSpec) charset {
+	classes := []charClass{{spec.alphabet, 0}}
+	if spec.alphabet == "" {
+		classes = standardClasses(spec)
+	}
+	return assembleCharset(spec, classes)
+}
+
+func standardClasses(spec charsetSpec) []charClass {
 	var classes []charClass
 	if !spec.noLower {
-		classes = append(classes, charClass{lowercaseLetters, spec.minLower, true})
+		classes = append(classes, charClass{lowercaseLetters, spec.minLower})
 	}
 	if !spec.noUpper {
-		classes = append(classes, charClass{uppercaseLetters, spec.minUpper, true})
+		classes = append(classes, charClass{uppercaseLetters, spec.minUpper})
 	}
 	if !spec.noDigits {
-		classes = append(classes, charClass{digits, spec.minDigits, false})
+		classes = append(classes, charClass{digits, spec.minDigits})
 	}
 	if spec.symbols != "" {
-		classes = append(classes, charClass{spec.symbols, spec.minSymbols, false})
+		classes = append(classes, charClass{spec.symbols, spec.minSymbols})
 	}
+	return classes
+}
 
+func assembleCharset(spec charsetSpec, classes []charClass) charset {
 	excluded := spec.exclude
 	if spec.noAmbiguous {
 		excluded += ambiguousChars
@@ -88,12 +102,7 @@ func (c charset) validate() error {
 }
 
 func (c charset) hasLetters() bool {
-	for _, class := range c.classes {
-		if class.isLetters {
-			return true
-		}
-	}
-	return false
+	return strings.ContainsFunc(c.pool, unicode.IsLetter)
 }
 
 func (c charset) requiredLength() int {
@@ -235,14 +244,14 @@ func draw(r *rng, chars charset, length int) ([]byte, error) {
 		password[i], password[j] = password[j], password[i]
 	}
 	if chars.startLetter {
-		if err := moveLetterFirst(r, password); err != nil {
+		if err := moveLetterFirst(r, chars, password); err != nil {
 			return nil, err
 		}
 	}
 	return password, nil
 }
 
-func moveLetterFirst(r *rng, password []byte) error {
+func moveLetterFirst(r *rng, chars charset, password []byte) error {
 	if unicode.IsLetter(rune(password[0])) {
 		return nil
 	}
@@ -251,6 +260,9 @@ func moveLetterFirst(r *rng, password []byte) error {
 		if unicode.IsLetter(rune(char)) {
 			letterPositions = append(letterPositions, i)
 		}
+	}
+	if len(letterPositions) == 0 {
+		return writeRandomLetterFirst(r, chars, password)
 	}
 	chosen, err := randomIndex(r, len(letterPositions))
 	if err != nil {
@@ -321,6 +333,21 @@ func abs(number int) int {
 		return -number
 	}
 	return number
+}
+
+func writeRandomLetterFirst(r *rng, chars charset, password []byte) error {
+	var poolLetters []byte
+	for i := 0; i < len(chars.pool); i++ {
+		if unicode.IsLetter(rune(chars.pool[i])) {
+			poolLetters = append(poolLetters, chars.pool[i])
+		}
+	}
+	chosen, err := randomIndex(r, len(poolLetters))
+	if err != nil {
+		return err
+	}
+	password[0] = poolLetters[chosen]
+	return nil
 }
 
 func GenerateMany(chars charset, length, count int) ([]string, error) {

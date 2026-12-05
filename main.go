@@ -70,6 +70,9 @@ type options struct {
 	noRepeat    bool
 	prefix      string
 	suffix      string
+	hex         bool
+	base32      bool
+	base64      bool
 }
 
 func main() {
@@ -98,6 +101,9 @@ func parseOptions() options {
 	flag.IntVar(&opts.minDigits, "min-digits", 0, "nombre minimum de chiffres")
 	flag.IntVar(&opts.minSymbols, "min-symbols", 0, "nombre minimum de symboles")
 	flag.BoolVar(&opts.clip, "clip", false, "copie dans le presse-papier sans afficher")
+	flag.BoolVar(&opts.hex, "hex", false, "n'utilise que des caractères hexadécimaux (0-9, a-f)")
+	flag.BoolVar(&opts.base32, "base32", false, "n'utilise que l'alphabet base32 (A-Z, 2-7)")
+	flag.BoolVar(&opts.base64, "base64", false, "n'utilise que l'alphabet base64 (A-Z, a-z, 0-9, +, /)")
 	flag.IntVar(&opts.groupSize, "group", 0, "sépare les mots de passe en groupes de cette taille")
 	flag.StringVar(&opts.separator, "sep", "-", "séparateur utilisé entre les groupes de -group")
 	flag.BoolVar(&opts.json, "json", false, "écrit les mots de passe au format JSON")
@@ -196,6 +202,23 @@ func checkCount(opts options) error {
 }
 
 func buildCharset(opts options) (charset, error) {
+	alphabet, err := selectAlphabet(opts)
+	if err != nil {
+		return charset{}, err
+	}
+	if alphabet != "" {
+		chars := newCharset(charsetSpec{
+			alphabet:    alphabet,
+			noAmbiguous: opts.noAmbiguous,
+			exclude:     opts.exclude,
+			startLetter: opts.startLetter,
+			noRepeat:    opts.noRepeat,
+		})
+		if err := chars.validate(); err != nil {
+			return charset{}, err
+		}
+		return chars, nil
+	}
 	if opts.digitsOnly {
 		if opts.noDigits {
 			return charset{}, errors.New("-digits et -no-digits ne peuvent pas être utilisés ensemble")
@@ -242,6 +265,54 @@ func buildCharset(opts options) (charset, error) {
 		return charset{}, err
 	}
 	return chars, nil
+}
+
+func selectAlphabet(opts options) (string, error) {
+	encodings := []struct {
+		flagName string
+		enabled  bool
+		alphabet string
+	}{
+		{"-hex", opts.hex, hexAlphabet},
+		{"-base32", opts.base32, base32Alphabet},
+		{"-base64", opts.base64, base64Alphabet},
+	}
+	selected := ""
+	selectedFlag := ""
+	for _, encoding := range encodings {
+		if !encoding.enabled {
+			continue
+		}
+		if selected != "" {
+			return "", fmt.Errorf("%s et %s ne peuvent pas être utilisés ensemble", selectedFlag, encoding.flagName)
+		}
+		selected = encoding.alphabet
+		selectedFlag = encoding.flagName
+	}
+	if selected == "" {
+		return "", nil
+	}
+	incompatibles := []struct {
+		flagName string
+		used     bool
+	}{
+		{"-digits", opts.digitsOnly},
+		{"-symbols", opts.symbols != ""},
+		{"-no-symbols", opts.noSymbols},
+		{"-no-lower", opts.noLower},
+		{"-no-upper", opts.noUpper},
+		{"-no-digits", opts.noDigits},
+		{"-min-lower", opts.minLower != 0},
+		{"-min-upper", opts.minUpper != 0},
+		{"-min-digits", opts.minDigits != 0},
+		{"-min-symbols", opts.minSymbols != 0},
+	}
+	for _, incompatible := range incompatibles {
+		if incompatible.used {
+			return "", fmt.Errorf("%s et %s ne peuvent pas être utilisés ensemble", selectedFlag, incompatible.flagName)
+		}
+	}
+	return selected, nil
 }
 
 func checkMinimums(opts options) error {

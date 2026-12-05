@@ -27,7 +27,7 @@ build.bat
 ## Utilisation
 
 ```sh
-le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbols | -symbols "liste"] [-no-lower] [-no-upper] [-no-digits] [-digits] [-no-ambiguous] [-exclude "liste"] [-min-lower n] [-min-upper n] [-min-digits n] [-min-symbols n] [-group n [-sep texte]] [-start-letter] [-no-repeat] [-prefix texte] [-suffix texte] [-json | -csv] [-clip]
+le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbols | -symbols "liste"] [-no-lower] [-no-upper] [-no-digits] [-digits] [-no-ambiguous] [-exclude "liste"] [-min-lower n] [-min-upper n] [-min-digits n] [-min-symbols n] [-group n [-sep texte]] [-start-letter] [-no-repeat] [-prefix texte] [-suffix texte] [-hex | -base32 | -base64] [-json | -csv] [-clip]
 ```
 
 | Option | Description | Défaut |
@@ -43,6 +43,9 @@ le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbol
 | `-no-upper` | N'utilise aucune majuscule | désactivé |
 | `-no-digits` | N'utilise aucun chiffre | désactivé |
 | `-digits` | N'utilise que des chiffres, par exemple pour un code PIN (incompatible avec `-no-digits` et `-symbols`) | désactivé |
+| `-hex` | N'utilise que des caractères hexadécimaux (`0-9`, `a-f`), incompatible avec les options de catégories de caractères | désactivé |
+| `-base32` | N'utilise que l'alphabet base32 (`A-Z`, `2-7`), mêmes incompatibilités que `-hex` | désactivé |
+| `-base64` | N'utilise que l'alphabet base64 (`A-Z`, `a-z`, `0-9`, `+`, `/`), mêmes incompatibilités que `-hex` | désactivé |
 | `-exclude` | Caractères à exclure des mots de passe | aucun |
 | `-min-lower`, `-min-upper`, `-min-digits`, `-min-symbols` | Nombre minimum de caractères de chaque catégorie | `0` (au moins un par catégorie active) |
 | `-start-letter` | Le premier caractère est toujours une lettre (incompatible avec `-digits`, ou avec `-no-lower` et `-no-upper` ensemble) | désactivé |
@@ -77,6 +80,9 @@ le-password.exe -start-letter -l 20     # commence toujours par une lettre
 le-password.exe -no-repeat -l 24        # jamais deux caractères identiques à la suite
 le-password.exe -prefix "PRJ-" -l 12   # PRJ- suivi de douze caractères
 le-password.exe -suffix "_2026" -n 3   # _2026 ajouté à la fin de chaque mot de passe
+le-password.exe -hex -l 32           # clé hexadécimale de trente-deux caractères
+le-password.exe -base32 -l 26        # secret en base32
+le-password.exe -base64 -l 32 -n 3   # trois secrets en base64
 le-password.exe -json -n 5             # cinq mots de passe au format JSON
 le-password.exe -csv -n 20 -export mdp.csv   # vingt mots de passe exportés au format CSV
 le-password.exe -clip                  # copie un mot de passe sans l'afficher
