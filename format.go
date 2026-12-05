@@ -29,6 +29,21 @@ func structuredOutput(opts options, passwords []string) (string, bool) {
 	return "", false
 }
 
+func renderExport(opts options, passwords []string) string {
+	if document, isStructured := structuredOutput(opts, passwords); isStructured {
+		return document
+	}
+	return renderNumberedList(passwords)
+}
+
+func renderNumberedList(passwords []string) string {
+	var document strings.Builder
+	for i, password := range passwords {
+		document.WriteString(strconv.Itoa(i+1) + ": " + password + "\n")
+	}
+	return document.String()
+}
+
 func renderCSV(passwords []string) string {
 	var document strings.Builder
 	document.WriteString("index,password\n")

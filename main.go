@@ -132,21 +132,18 @@ func run(opts options) error {
 	if err != nil {
 		return err
 	}
+	if opts.exportPath != "" {
+		return writeExport(opts.exportPath, opts.force, renderExport(opts, passwords), len(passwords))
+	}
 	if document, isStructured := structuredOutput(opts, passwords); isStructured {
-		if opts.exportPath == "" {
-			fmt.Print(document)
-			return nil
-		}
-		return writeExport(opts.exportPath, opts.force, document, len(passwords))
+		fmt.Print(document)
+		return nil
 	}
 	if opts.clip {
 		return clipPasswords(passwords)
 	}
-	if opts.exportPath == "" {
-		printPasswords(passwords)
-		return nil
-	}
-	return exportPasswords(opts.exportPath, opts.force, passwords)
+	printPasswords(passwords)
+	return nil
 }
 
 func checkOutputOptions(opts options) error {
@@ -386,14 +383,6 @@ func printPasswords(passwords []string) {
 		lines[i] = bulletStyle.Render("› ") + passwordStyle.Render(password)
 	}
 	fmt.Print("\n" + header(len(passwords), "généré", "") + "\n" + boxStyle.Render(strings.Join(lines, "\n")) + "\n")
-}
-
-func exportPasswords(path string, force bool, passwords []string) error {
-	var fileContent strings.Builder
-	for i, password := range passwords {
-		fmt.Fprintf(&fileContent, "%d: %s\n", i+1, password)
-	}
-	return writeExport(path, force, fileContent.String(), len(passwords))
 }
 
 func writeExport(path string, force bool, fileContent string, passwordCount int) error {
