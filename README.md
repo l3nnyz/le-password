@@ -129,7 +129,8 @@ L'interface regroupe toutes les options, comme dans l'aide :
 - longueur et nombre de mots de passe ;
 - alphabet (standard, chiffres seuls, hexadécimal, base32, base64), catégories de caractères, symboles personnalisés, caractères ambigus et caractères exclus ;
 - minimums par catégorie, premier caractère toujours une lettre, interdiction des répétitions ;
-- groupes, séparateur, préfixe et suffixe.
+- groupes, séparateur, préfixe et suffixe ;
+- format (texte, JSON, CSV) et chemin du fichier d'export.
 
 Aucun mot de passe n'est généré à l'ouverture ni pendant la modification des options : ils ne le sont qu'avec `Ctrl+R`. Les options qui ne s'appliquent pas, par exemple les catégories de caractères avec l'alphabet hexadécimal, sont grisées.
 
@@ -141,7 +142,11 @@ Aucun mot de passe n'est généré à l'ouverture ni pendant la modification des
 | Chiffres, texte | Saisir une valeur (`Retour arrière` efface, `Ctrl+U` vide le champ) |
 | `Page préc.` `Page suiv.` | Ajouter ou retirer 10 à un nombre |
 | `Ctrl+R` | Générer les mots de passe |
+| `Ctrl+C` | Copier les mots de passe dans le presse-papier (hors historique Windows) |
+| `Ctrl+S` | Exporter dans le fichier choisi (confirmation si le fichier existe, sauf avec « Écraser sans demander ») |
 | `Échap`, `Ctrl+Q` | Quitter |
+
+![Interface interactive](assets/interface.png)
 
 ## Structure du projet
 

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"unicode"
@@ -19,6 +20,12 @@ const (
 	alphabetHex
 	alphabetBase32
 	alphabetBase64
+)
+
+const (
+	exportText = iota
+	exportJSON
+	exportCSV
 )
 
 const (
@@ -47,6 +54,8 @@ var (
 	flagStyle         = lipgloss.NewStyle().Foreground(accent)
 	toggleOnStyle     = lipgloss.NewStyle().Foreground(lipgloss.Color("#04B575"))
 	errorStyle        = lipgloss.NewStyle().Foreground(lipgloss.Color("#FF5F87"))
+	warningStyle      = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FFAF00"))
+	successStyle      = lipgloss.NewStyle().Foreground(lipgloss.Color("#04B575"))
 	shortcutKeyStyle  = lipgloss.NewStyle().Bold(true).Foreground(accent)
 )
 
@@ -60,6 +69,8 @@ var shortcuts = []shortcut{
 	{"←→", "modifier"},
 	{"espace", "cocher"},
 	{"ctrl+r", "générer"},
+	{"ctrl+c", "copier"},
+	{"ctrl+s", "exporter"},
 	{"échap", "quitter"},
 }
 
@@ -84,6 +95,9 @@ type formState struct {
 	separator     string
 	prefix        string
 	suffix        string
+	exportFormat  int
+	exportPath    string
+	force         bool
 }
 
 func formStateFrom(opts options) formState {
@@ -107,6 +121,8 @@ func formStateFrom(opts options) formState {
 		separator:     opts.separator,
 		prefix:        opts.prefix,
 		suffix:        opts.suffix,
+		exportPath:    opts.exportPath,
+		force:         opts.force,
 	}
 	switch {
 	case opts.digitsOnly:
@@ -117,6 +133,12 @@ func formStateFrom(opts options) formState {
 		state.alphabet = alphabetBase32
 	case opts.base64:
 		state.alphabet = alphabetBase64
+	}
+	switch {
+	case opts.json:
+		state.exportFormat = exportJSON
+	case opts.csv:
+		state.exportFormat = exportCSV
 	}
 	return state
 }
@@ -133,6 +155,10 @@ func (s formState) toOptions() options {
 		separator:   defaultSeparator,
 		prefix:      s.prefix,
 		suffix:      s.suffix,
+		json:        s.exportFormat == exportJSON,
+		csv:         s.exportFormat == exportCSV,
+		exportPath:  s.exportPath,
+		force:       s.force,
 	}
 	if s.groupSize > 0 {
 		opts.separator = s.separator
@@ -200,6 +226,16 @@ func (s *formState) separatorLocked() bool {
 	return s.groupSize == 0
 }
 
+func (s *formState) defaultExportPath() string {
+	switch s.exportFormat {
+	case exportJSON:
+		return "mots-de-passe.json"
+	case exportCSV:
+		return "mots-de-passe.csv"
+	}
+	return "mots-de-passe.txt"
+}
+
 type fieldKind int
 
 const (
@@ -238,6 +274,11 @@ type formSection struct {
 	fields []*formField
 }
 
+type notice struct {
+	text  string
+	style lipgloss.Style
+}
+
 type passwordForm struct {
 	state         formState
 	columns       [][]formSection
@@ -246,6 +287,8 @@ type passwordForm struct {
 	replaceNumber bool
 	passwords     []string
 	generationErr error
+	notice        notice
+	pendingExport string
 	width         int
 	height        int
 }
@@ -293,6 +336,11 @@ func newPasswordForm(state formState) *passwordForm {
 				{label: "Préfixe", flagNames: "-prefix", hint: "Texte ajouté au début de chaque mot de passe", kind: textField, text: &s.prefix, placeholder: fixedPlaceholder("aucun")},
 				{label: "Suffixe", flagNames: "-suffix", hint: "Texte ajouté à la fin de chaque mot de passe", kind: textField, text: &s.suffix, placeholder: fixedPlaceholder("aucun")},
 			}},
+			{"Export", []*formField{
+				{label: "Format", flagNames: "-json -csv", hint: "Format du fichier écrit avec ctrl+s", kind: choiceField, selected: &s.exportFormat, choices: []string{"Texte", "JSON", "CSV"}},
+				{label: "Fichier", flagNames: "-export", hint: "Chemin du fichier écrit avec ctrl+s", kind: textField, text: &s.exportPath, placeholder: s.defaultExportPath},
+				{label: "Écraser sans demander", flagNames: "-force", hint: "Remplace le fichier s'il existe déjà, sans confirmation", kind: toggleField, checked: &s.force},
+			}},
 		},
 	}
 	for _, column := range form.columns {
@@ -319,11 +367,20 @@ func (f *passwordForm) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (f *passwordForm) pressKey(key tea.KeyMsg) tea.Cmd {
+	if f.pendingExport != "" {
+		f.answerOverwrite(key)
+		return nil
+	}
 	switch key.String() {
 	case "esc", "ctrl+q":
 		return tea.Quit
 	case "ctrl+r":
+		f.notice = notice{}
 		f.generate()
+	case "ctrl+c":
+		f.copyPasswords()
+	case "ctrl+s":
+		f.exportPasswords()
 	case "up", "shift+tab":
 		f.moveFocus(-1)
 	case "down", "tab":
@@ -341,6 +398,7 @@ func (f *passwordForm) moveFocus(direction int) {
 		if !f.fields[next].isLocked() {
 			f.focus = next
 			f.replaceNumber = true
+			f.notice = notice{}
 			return
 		}
 	}
@@ -348,15 +406,19 @@ func (f *passwordForm) moveFocus(direction int) {
 
 func (f *passwordForm) editFocusedField(key tea.KeyMsg) {
 	field := f.fields[f.focus]
+	changed := false
 	switch field.kind {
 	case toggleField:
-		editToggle(field, key)
+		changed = editToggle(field, key)
 	case numberField:
-		f.editNumber(field, key)
+		changed = f.editNumber(field, key)
 	case choiceField:
-		editChoice(field, key)
+		changed = editChoice(field, key)
 	case textField:
-		editText(field, key)
+		changed = editText(field, key)
+	}
+	if changed {
+		f.notice = notice{}
 	}
 }
 
@@ -471,6 +533,62 @@ func (f *passwordForm) generate() {
 	}
 }
 
+func (f *passwordForm) copyPasswords() {
+	if len(f.passwords) == 0 {
+		f.notice = notice{"aucun mot de passe à copier", errorStyle}
+		return
+	}
+	if err := copyToClipboard(strings.Join(f.passwords, "\r\n")); err != nil {
+		f.notice = notice{err.Error(), errorStyle}
+		return
+	}
+	copied := strconv.Itoa(len(f.passwords)) + " " + passwordLabel(len(f.passwords), "copié")
+	f.notice = notice{copied + " dans le presse-papier, hors historique Windows", successStyle}
+}
+
+func (f *passwordForm) exportPasswords() {
+	if len(f.passwords) == 0 {
+		f.notice = notice{"aucun mot de passe à exporter", errorStyle}
+		return
+	}
+	path := f.state.exportPath
+	if path == "" {
+		path = f.state.defaultExportPath()
+	}
+	if _, err := os.Stat(path); err == nil && !f.state.force {
+		f.pendingExport = path
+		f.notice = notice{path + " existe déjà. L'écraser ? [o/N]", warningStyle}
+		return
+	}
+	f.writeExport(path)
+}
+
+func (f *passwordForm) answerOverwrite(key tea.KeyMsg) {
+	path := f.pendingExport
+	f.pendingExport = ""
+	switch key.String() {
+	case "o", "O", "y", "Y":
+		f.writeExport(path)
+		return
+	}
+	f.notice = notice{"export annulé : " + path + " n'a pas été modifié", mutedStyle}
+}
+
+func (f *passwordForm) writeExport(path string) {
+	document := renderExport(f.state.toOptions(), f.passwords)
+	if err := os.WriteFile(path, []byte(document), 0o600); err != nil {
+		f.notice = notice{err.Error(), errorStyle}
+		return
+	}
+	absolutePath, err := filepath.Abs(path)
+	if err != nil {
+		f.notice = notice{err.Error(), errorStyle}
+		return
+	}
+	exported := strconv.Itoa(len(f.passwords)) + " " + passwordLabel(len(f.passwords), "exporté")
+	f.notice = notice{exported + " vers " + absolutePath, successStyle}
+}
+
 func (f *passwordForm) View() string {
 	layoutWidth := columnWidth
 	wide := f.width >= twoColumnWidth
@@ -530,7 +648,7 @@ func (f *passwordForm) previewBox(width, lineCount int) string {
 			rows = append(rows, bulletStyle.Render("› ")+passwordStyle.Render(ansi.Truncate(password, innerWidth-2, "…")))
 		}
 		if hidden := len(f.passwords) - len(shown); hidden > 0 {
-			overflow := fmt.Sprintf("… et %d autres", hidden)
+			overflow := fmt.Sprintf("… et %d autres, ctrl+c ou ctrl+s pour tous les récupérer", hidden)
 			rows = append(rows, mutedStyle.Render(ansi.Truncate(overflow, innerWidth, "…")))
 		}
 	}
@@ -652,6 +770,9 @@ func renderText(text, placeholder string, focused bool) string {
 }
 
 func (f *passwordForm) hintLine() string {
+	if f.notice.text != "" {
+		return ansi.Truncate(f.notice.style.Render(f.notice.text), f.width, "…")
+	}
 	field := f.fields[f.focus]
 	return ansi.Truncate(mutedStyle.Render(field.hint)+"  "+flagStyle.Render(field.flagNames), f.width, "…")
 }
