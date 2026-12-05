@@ -9,6 +9,7 @@ Les mots de passe sont générés à partir du générateur aléatoire cryptogra
 - Aléatoire cryptographique fourni directement par l'API Windows CNG (`BCryptGenRandom`).
 - Chaque mot de passe contient au moins une minuscule, une majuscule, un chiffre et un symbole (sauf avec `-no-symbols`).
 - Copie dans le presse-papier sans affichage avec `-clip`.
+- Interface interactive en console, ouverte avec `-openui`.
 
 ## Prérequis
 
@@ -27,7 +28,7 @@ build.bat
 L'aide complète, avec les options regroupées par thème et des exemples, s'affiche avec `le-password.exe -help`.
 
 ```sh
-le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbols | -symbols "liste"] [-no-lower] [-no-upper] [-no-digits] [-digits] [-no-ambiguous] [-exclude "liste"] [-min-lower n] [-min-upper n] [-min-digits n] [-min-symbols n] [-group n [-sep texte]] [-start-letter] [-no-repeat] [-prefix texte] [-suffix texte] [-hex | -base32 | -base64] [-json | -csv] [-clip]
+le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbols | -symbols "liste"] [-no-lower] [-no-upper] [-no-digits] [-digits] [-no-ambiguous] [-exclude "liste"] [-min-lower n] [-min-upper n] [-min-digits n] [-min-symbols n] [-group n [-sep texte]] [-start-letter] [-no-repeat] [-prefix texte] [-suffix texte] [-hex | -base32 | -base64] [-json | -csv] [-clip] [-openui]
 ```
 
 | Option | Description | Défaut |
@@ -57,6 +58,7 @@ le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbol
 | `-json` | Écrit les mots de passe au format JSON (console ou `-export`), incompatible avec `-clip` et `-csv` | désactivé |
 | `-csv` | Écrit les mots de passe au format CSV (colonnes `index,password`), incompatible avec `-clip` et `-json` | désactivé |
 | `-clip` | Copie dans le presse-papier sans afficher (incompatible avec `-export`) | désactivé |
+| `-openui` | Ouvre l'interface interactive, préremplie avec les autres options passées | désactivé |
 
 Exemples :
 
@@ -118,6 +120,29 @@ Avec `-export`, le fichier contient une ligne par mot de passe :
 3: >,tMfRls6Uxm@Hd2
 ```
 
+## Interface interactive
+
+`le-password.exe -openui` ouvre une interface en console, préremplie avec les autres options passées (par exemple `le-password.exe -openui -l 24 -no-ambiguous`).
+
+L'interface regroupe toutes les options, comme dans l'aide :
+
+- longueur et nombre de mots de passe ;
+- alphabet (standard, chiffres seuls, hexadécimal, base32, base64), catégories de caractères, symboles personnalisés, caractères ambigus et caractères exclus ;
+- minimums par catégorie, premier caractère toujours une lettre, interdiction des répétitions ;
+- groupes, séparateur, préfixe et suffixe.
+
+Aucun mot de passe n'est généré à l'ouverture ni pendant la modification des options : ils ne le sont qu'avec `Ctrl+R`. Les options qui ne s'appliquent pas, par exemple les catégories de caractères avec l'alphabet hexadécimal, sont grisées.
+
+| Touche | Action |
+|--------|--------|
+| `↑` `↓`, `Tab` | Passer d'un champ à l'autre |
+| `←` `→` | Modifier un nombre, un choix ou une case |
+| `Espace` | Cocher ou décocher |
+| Chiffres, texte | Saisir une valeur (`Retour arrière` efface, `Ctrl+U` vide le champ) |
+| `Page préc.` `Page suiv.` | Ajouter ou retirer 10 à un nombre |
+| `Ctrl+R` | Générer les mots de passe |
+| `Échap`, `Ctrl+Q` | Quitter |
+
 ## Structure du projet
 
 | Fichier | Rôle |
@@ -128,6 +153,7 @@ Avec `-export`, le fichier contient une ligne par mot de passe :
 | `format.go` | Formats de sortie structurés (JSON, CSV) |
 | `help.go` | Aide affichée par `-help` (options regroupées par thème et exemples) |
 | `imports.go` | Chargement des DLL Windows et déclaration de leurs fonctions |
+| `ui.go` | Interface interactive (Bubble Tea) |
 
 ## Dépendances utilisées
 
@@ -135,3 +161,4 @@ Avec `-export`, le fichier contient une ligne par mot de passe :
 - [github.com/charmbracelet/bubbletea](https://github.com/charmbracelet/bubbletea)
 - [github.com/charmbracelet/lipgloss](https://github.com/charmbracelet/lipgloss)
 - [github.com/charmbracelet/x/term](https://github.com/charmbracelet/x/tree/main/term)
+- [github.com/charmbracelet/x/ansi](https://github.com/charmbracelet/x/tree/main/ansi)

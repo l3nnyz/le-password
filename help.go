@@ -22,6 +22,7 @@ var optionGroups = []optionGroup{
 	{"Règles de génération", []string{"min-lower", "min-upper", "min-digits", "min-symbols", "start-letter", "no-repeat"}},
 	{"Mise en forme", []string{"group", "sep", "prefix", "suffix"}},
 	{"Sortie", []string{"json", "csv", "export", "force", "clip"}},
+	{"Interface", []string{"openui"}},
 }
 
 var usageExamples = []usageExample{
@@ -36,6 +37,7 @@ var usageExamples = []usageExample{
 	{"le-password.exe -hex -l 32", "clé hexadécimale de 32 caractères"},
 	{"le-password.exe -n 20 -csv -export mdp.csv", "vingt mots de passe exportés au format CSV"},
 	{"le-password.exe -clip", "copie un mot de passe sans l'afficher"},
+	{"le-password.exe -openui -l 24", "interface interactive, longueur préremplie à 24"},
 }
 
 func printUsage() {

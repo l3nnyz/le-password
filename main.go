@@ -76,10 +76,16 @@ type options struct {
 	hex         bool
 	base32      bool
 	base64      bool
+	openUI      bool
 }
 
 func main() {
-	if err := run(parseOptions()); err != nil {
+	opts := parseOptions()
+	launch := run
+	if opts.openUI {
+		launch = openUI
+	}
+	if err := launch(opts); err != nil {
 		fmt.Fprintln(os.Stderr, "erreur :", err)
 		os.Exit(1)
 	}
@@ -116,6 +122,7 @@ func parseOptions() options {
 	flag.BoolVar(&opts.hex, "hex", false, "n'utilise que 0-9 et a-f")
 	flag.BoolVar(&opts.base32, "base32", false, "n'utilise que A-Z et 2-7")
 	flag.BoolVar(&opts.base64, "base64", false, "n'utilise que A-Z, a-z, 0-9, + et /")
+	flag.BoolVar(&opts.openUI, "openui", false, "ouvre l'interface interactive, préremplie avec les autres options")
 	flag.Parse()
 	return opts
 }
