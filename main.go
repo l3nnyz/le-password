@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"unicode"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -66,6 +67,9 @@ type options struct {
 	groupSize   int
 	separator   string
 	startLetter bool
+	noRepeat    bool
+	prefix      string
+	suffix      string
 }
 
 func main() {
@@ -99,6 +103,9 @@ func parseOptions() options {
 	flag.BoolVar(&opts.json, "json", false, "écrit les mots de passe au format JSON")
 	flag.BoolVar(&opts.csv, "csv", false, "écrit les mots de passe au format CSV")
 	flag.BoolVar(&opts.startLetter, "start-letter", false, "le premier caractère est toujours une lettre")
+	flag.BoolVar(&opts.noRepeat, "no-repeat", false, "interdit deux caractères identiques consécutifs")
+	flag.StringVar(&opts.prefix, "prefix", "", "texte ajouté au début de chaque mot de passe")
+	flag.StringVar(&opts.suffix, "suffix", "", "texte ajouté à la fin de chaque mot de passe")
 	flag.Parse()
 	return opts
 }
@@ -112,6 +119,12 @@ func run(opts options) error {
 	}
 	if opts.separator == "" {
 		return errors.New("-sep ne peut pas être vide")
+	}
+	if err := checkAffix("-prefix", opts.prefix); err != nil {
+		return err
+	}
+	if err := checkAffix("-suffix", opts.suffix); err != nil {
+		return err
 	}
 	if opts.json && opts.csv {
 		return errors.New("-json et -csv ne peuvent pas être utilisés ensemble")
@@ -140,6 +153,9 @@ func run(opts options) error {
 			passwords[i] = groupPassword(password, opts.groupSize, opts.separator)
 		}
 	}
+	for i, password := range passwords {
+		passwords[i] = opts.prefix + password + opts.suffix
+	}
 	if document, isStructured := structuredOutput(opts, passwords); isStructured {
 		if opts.exportPath == "" {
 			fmt.Print(document)
@@ -155,6 +171,15 @@ func run(opts options) error {
 		return nil
 	}
 	return exportPasswords(opts.exportPath, opts.force, passwords)
+}
+
+func checkAffix(flagName, text string) error {
+	for _, char := range text {
+		if unicode.IsControl(char) {
+			return fmt.Errorf("%s ne peut pas contenir de caractère de contrôle", flagName)
+		}
+	}
+	return nil
 }
 
 func checkCount(opts options) error {
@@ -211,6 +236,7 @@ func buildCharset(opts options) (charset, error) {
 		minDigits:   opts.minDigits,
 		minSymbols:  opts.minSymbols,
 		startLetter: opts.startLetter,
+		noRepeat:    opts.noRepeat,
 	})
 	if err := chars.validate(); err != nil {
 		return charset{}, err

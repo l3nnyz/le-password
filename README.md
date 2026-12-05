@@ -27,7 +27,7 @@ build.bat
 ## Utilisation
 
 ```sh
-le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbols | -symbols "liste"] [-no-lower] [-no-upper] [-no-digits] [-digits] [-no-ambiguous] [-exclude "liste"] [-min-lower n] [-min-upper n] [-min-digits n] [-min-symbols n] [-group n [-sep texte]] [-start-letter] [-json | -csv] [-clip]
+le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbols | -symbols "liste"] [-no-lower] [-no-upper] [-no-digits] [-digits] [-no-ambiguous] [-exclude "liste"] [-min-lower n] [-min-upper n] [-min-digits n] [-min-symbols n] [-group n [-sep texte]] [-start-letter] [-no-repeat] [-prefix texte] [-suffix texte] [-json | -csv] [-clip]
 ```
 
 | Option | Description | Défaut |
@@ -46,8 +46,11 @@ le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbol
 | `-exclude` | Caractères à exclure des mots de passe | aucun |
 | `-min-lower`, `-min-upper`, `-min-digits`, `-min-symbols` | Nombre minimum de caractères de chaque catégorie | `0` (au moins un par catégorie active) |
 | `-start-letter` | Le premier caractère est toujours une lettre (incompatible avec `-digits`, ou avec `-no-lower` et `-no-upper` ensemble) | désactivé |
+| `-no-repeat` | Interdit deux caractères identiques consécutifs | désactivé |
 | `-group` | Sépare chaque mot de passe en groupes de n caractères (la longueur `-l` ne compte pas les séparateurs) | `0` (désactivé) |
 | `-sep` | Séparateur placé entre les groupes de `-group` | `-` |
+| `-prefix` | Texte ajouté au début de chaque mot de passe (hors longueur `-l` et hors groupes) | aucun |
+| `-suffix` | Texte ajouté à la fin de chaque mot de passe (hors longueur `-l` et hors groupes) | aucun |
 | `-json` | Écrit les mots de passe au format JSON (console ou `-export`), incompatible avec `-clip` et `-csv` | désactivé |
 | `-csv` | Écrit les mots de passe au format CSV (colonnes `index,password`), incompatible avec `-clip` et `-json` | désactivé |
 | `-clip` | Copie dans le presse-papier sans afficher (incompatible avec `-export`) | désactivé |
@@ -71,6 +74,9 @@ le-password.exe -digits -l 6           # code PIN à six chiffres
 le-password.exe -group 4 -l 16         # groupes de quatre caractères séparés par des tirets
 le-password.exe -group 5 -sep " " -digits -l 10   # deux groupes de cinq chiffres séparés par une espace
 le-password.exe -start-letter -l 20     # commence toujours par une lettre
+le-password.exe -no-repeat -l 24        # jamais deux caractères identiques à la suite
+le-password.exe -prefix "PRJ-" -l 12   # PRJ- suivi de douze caractères
+le-password.exe -suffix "_2026" -n 3   # _2026 ajouté à la fin de chaque mot de passe
 le-password.exe -json -n 5             # cinq mots de passe au format JSON
 le-password.exe -csv -n 20 -export mdp.csv   # vingt mots de passe exportés au format CSV
 le-password.exe -clip                  # copie un mot de passe sans l'afficher
