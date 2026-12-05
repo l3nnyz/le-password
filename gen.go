@@ -18,13 +18,15 @@ const (
 )
 
 type charClass struct {
-	chars   string
-	minimum int
+	chars     string
+	minimum   int
+	isLetters bool
 }
 
 type charset struct {
-	classes []charClass
-	pool    string
+	classes     []charClass
+	pool        string
+	startLetter bool
 }
 
 type charsetSpec struct {
@@ -38,21 +40,22 @@ type charsetSpec struct {
 	minUpper    int
 	minDigits   int
 	minSymbols  int
+	startLetter bool
 }
 
 func newCharset(spec charsetSpec) charset {
 	var classes []charClass
 	if !spec.noLower {
-		classes = append(classes, charClass{lowercaseLetters, spec.minLower})
+		classes = append(classes, charClass{lowercaseLetters, spec.minLower, true})
 	}
 	if !spec.noUpper {
-		classes = append(classes, charClass{uppercaseLetters, spec.minUpper})
+		classes = append(classes, charClass{uppercaseLetters, spec.minUpper, true})
 	}
 	if !spec.noDigits {
-		classes = append(classes, charClass{digits, spec.minDigits})
+		classes = append(classes, charClass{digits, spec.minDigits, false})
 	}
 	if spec.symbols != "" {
-		classes = append(classes, charClass{spec.symbols, spec.minSymbols})
+		classes = append(classes, charClass{spec.symbols, spec.minSymbols, false})
 	}
 
 	excluded := spec.exclude
@@ -64,7 +67,7 @@ func newCharset(spec charsetSpec) charset {
 		classes[i].chars = removeChars(class.chars, excluded)
 		pool.WriteString(classes[i].chars)
 	}
-	return charset{classes: classes, pool: pool.String()}
+	return charset{classes: classes, pool: pool.String(), startLetter: spec.startLetter}
 }
 
 func (c charset) validate() error {
@@ -76,7 +79,19 @@ func (c charset) validate() error {
 			return errors.New("une catégorie de caractères est vide avec ces options")
 		}
 	}
+	if c.startLetter && !c.hasLetters() {
+		return errors.New("-start-letter nécessite des minuscules ou des majuscules")
+	}
 	return nil
+}
+
+func (c charset) hasLetters() bool {
+	for _, class := range c.classes {
+		if class.isLetters {
+			return true
+		}
+	}
+	return false
 }
 
 func (c charset) requiredLength() int {
@@ -195,7 +210,31 @@ func generate(r *rng, chars charset, length int) (string, error) {
 		}
 		password[i], password[j] = password[j], password[i]
 	}
+	if chars.startLetter {
+		if err := moveLetterFirst(r, password); err != nil {
+			return "", err
+		}
+	}
 	return string(password), nil
+}
+
+func moveLetterFirst(r *rng, password []byte) error {
+	if unicode.IsLetter(rune(password[0])) {
+		return nil
+	}
+	var letterPositions []int
+	for i, char := range password {
+		if unicode.IsLetter(rune(char)) {
+			letterPositions = append(letterPositions, i)
+		}
+	}
+	chosen, err := randomIndex(r, len(letterPositions))
+	if err != nil {
+		return err
+	}
+	position := letterPositions[chosen]
+	password[0], password[position] = password[position], password[0]
+	return nil
 }
 
 func GenerateMany(chars charset, length, count int) ([]string, error) {

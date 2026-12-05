@@ -27,7 +27,7 @@ build.bat
 ## Utilisation
 
 ```sh
-le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbols | -symbols "liste"] [-no-lower] [-no-upper] [-no-digits] [-digits] [-no-ambiguous] [-exclude "liste"] [-min-lower n] [-min-upper n] [-min-digits n] [-min-symbols n] [-group n [-sep texte]] [-json | -csv] [-clip]
+le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbols | -symbols "liste"] [-no-lower] [-no-upper] [-no-digits] [-digits] [-no-ambiguous] [-exclude "liste"] [-min-lower n] [-min-upper n] [-min-digits n] [-min-symbols n] [-group n [-sep texte]] [-start-letter] [-json | -csv] [-clip]
 ```
 
 | Option | Description | Défaut |
@@ -45,6 +45,7 @@ le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbol
 | `-digits` | N'utilise que des chiffres, par exemple pour un code PIN (incompatible avec `-no-digits` et `-symbols`) | désactivé |
 | `-exclude` | Caractères à exclure des mots de passe | aucun |
 | `-min-lower`, `-min-upper`, `-min-digits`, `-min-symbols` | Nombre minimum de caractères de chaque catégorie | `0` (au moins un par catégorie active) |
+| `-start-letter` | Le premier caractère est toujours une lettre (incompatible avec `-digits`, ou avec `-no-lower` et `-no-upper` ensemble) | désactivé |
 | `-group` | Sépare chaque mot de passe en groupes de n caractères (la longueur `-l` ne compte pas les séparateurs) | `0` (désactivé) |
 | `-sep` | Séparateur placé entre les groupes de `-group` | `-` |
 | `-json` | Écrit les mots de passe au format JSON (console ou `-export`), incompatible avec `-clip` et `-csv` | désactivé |
@@ -69,6 +70,7 @@ le-password.exe -min-upper 3 -min-symbols 4 -l 24   # au moins trois majuscules 
 le-password.exe -digits -l 6           # code PIN à six chiffres
 le-password.exe -group 4 -l 16         # groupes de quatre caractères séparés par des tirets
 le-password.exe -group 5 -sep " " -digits -l 10   # deux groupes de cinq chiffres séparés par une espace
+le-password.exe -start-letter -l 20     # commence toujours par une lettre
 le-password.exe -json -n 5             # cinq mots de passe au format JSON
 le-password.exe -csv -n 20 -export mdp.csv   # vingt mots de passe exportés au format CSV
 le-password.exe -clip                  # copie un mot de passe sans l'afficher

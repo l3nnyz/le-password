@@ -65,6 +65,7 @@ type options struct {
 	digitsOnly  bool
 	groupSize   int
 	separator   string
+	startLetter bool
 }
 
 func main() {
@@ -97,6 +98,7 @@ func parseOptions() options {
 	flag.StringVar(&opts.separator, "sep", "-", "séparateur utilisé entre les groupes de -group")
 	flag.BoolVar(&opts.json, "json", false, "écrit les mots de passe au format JSON")
 	flag.BoolVar(&opts.csv, "csv", false, "écrit les mots de passe au format CSV")
+	flag.BoolVar(&opts.startLetter, "start-letter", false, "le premier caractère est toujours une lettre")
 	flag.Parse()
 	return opts
 }
@@ -208,6 +210,7 @@ func buildCharset(opts options) (charset, error) {
 		minUpper:    opts.minUpper,
 		minDigits:   opts.minDigits,
 		minSymbols:  opts.minSymbols,
+		startLetter: opts.startLetter,
 	})
 	if err := chars.validate(); err != nil {
 		return charset{}, err
