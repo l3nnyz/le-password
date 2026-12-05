@@ -24,6 +24,8 @@ build.bat
 ```
 ## Utilisation
 
+L'aide complète, avec les options regroupées par thème et des exemples, s'affiche avec `le-password.exe -help`.
+
 ```sh
 le-password.exe [-l longueur] [-n nombre] [-export fichier [-force]] [-no-symbols | -symbols "liste"] [-no-lower] [-no-upper] [-no-digits] [-digits] [-no-ambiguous] [-exclude "liste"] [-min-lower n] [-min-upper n] [-min-digits n] [-min-symbols n] [-group n [-sep texte]] [-start-letter] [-no-repeat] [-prefix texte] [-suffix texte] [-hex | -base32 | -base64] [-json | -csv] [-clip]
 ```
