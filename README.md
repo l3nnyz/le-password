@@ -148,6 +148,8 @@ Aucun mot de passe n'est généré à l'ouverture ni pendant la modification des
 
 ![Interface interactive](assets/interface.png)
 
+![Mots de passe copiés dans le presse-papier avec Ctrl+C](assets/presse-papier.png)
+
 ## Structure du projet
 
 | Fichier | Rôle |
