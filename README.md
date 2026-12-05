@@ -167,3 +167,7 @@ Aucun mot de passe n'est généré à l'ouverture ni pendant la modification des
 - [github.com/charmbracelet/lipgloss](https://github.com/charmbracelet/lipgloss)
 - [github.com/charmbracelet/x/term](https://github.com/charmbracelet/x/tree/main/term)
 - [github.com/charmbracelet/x/ansi](https://github.com/charmbracelet/x/tree/main/ansi)
+
+## Licence
+
+Distribué sous licence MIT. Voir le fichier [LICENSE](LICENSE).
