@@ -20,6 +20,8 @@ var (
 	globalUnlock  = kernel32.NewProc("GlobalUnlock")
 	globalFree    = kernel32.NewProc("GlobalFree")
 	rtlMoveMemory = kernel32.NewProc("RtlMoveMemory")
+
+	getConsoleProcessList = kernel32.NewProc("GetConsoleProcessList")
 )
 
 const (

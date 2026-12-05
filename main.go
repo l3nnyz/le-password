@@ -82,7 +82,7 @@ type options struct {
 func main() {
 	opts := parseOptions()
 	launch := run
-	if opts.openUI {
+	if opts.openUI || (flag.NFlag() == 0 && flag.NArg() == 0 && hasOwnConsole()) {
 		launch = openUI
 	}
 	if err := launch(opts); err != nil {

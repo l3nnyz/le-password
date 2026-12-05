@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unsafe"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -299,6 +300,12 @@ func openUI(opts options) error {
 	}
 	_, err := tea.NewProgram(newPasswordForm(formStateFrom(opts)), tea.WithAltScreen()).Run()
 	return err
+}
+
+func hasOwnConsole() bool {
+	processIDs := make([]uint32, 2)
+	attached, _, _ := getConsoleProcessList.Call(uintptr(unsafe.Pointer(&processIDs[0])), uintptr(len(processIDs)))
+	return attached == 1
 }
 
 func newPasswordForm(state formState) *passwordForm {

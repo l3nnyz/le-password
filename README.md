@@ -9,7 +9,7 @@ Les mots de passe sont générés à partir du générateur aléatoire cryptogra
 - Aléatoire cryptographique fourni directement par l'API Windows CNG (`BCryptGenRandom`).
 - Chaque mot de passe contient au moins une minuscule, une majuscule, un chiffre et un symbole (sauf avec `-no-symbols`).
 - Copie dans le presse-papier sans affichage avec `-clip`.
-- Interface interactive en console, ouverte avec `-openui`.
+- Interface interactive en console, ouverte par un double-clic sur l'exécutable ou avec `-openui`.
 
 ## Prérequis
 
@@ -122,7 +122,7 @@ Avec `-export`, le fichier contient une ligne par mot de passe :
 
 ## Interface interactive
 
-`le-password.exe -openui` ouvre une interface en console, préremplie avec les autres options passées (par exemple `le-password.exe -openui -l 24 -no-ambiguous`).
+Un double-clic sur `le-password.exe` ouvre une interface en console au lieu d'afficher un mot de passe qui disparaîtrait aussitôt avec la fenêtre. Depuis un terminal, `le-password.exe` sans argument garde son comportement habituel. L'interface s'ouvre alors avec `-openui`, préremplie avec les autres options passées (par exemple `le-password.exe -openui -l 24 -no-ambiguous`).
 
 L'interface regroupe toutes les options, comme dans l'aide :
 
@@ -158,7 +158,7 @@ Aucun mot de passe n'est généré à l'ouverture ni pendant la modification des
 | `format.go` | Formats de sortie structurés (JSON, CSV) |
 | `help.go` | Aide affichée par `-help` (options regroupées par thème et exemples) |
 | `imports.go` | Chargement des DLL Windows et déclaration de leurs fonctions |
-| `ui.go` | Interface interactive (Bubble Tea) |
+| `ui.go` | Interface interactive (Bubble Tea) et détection du lancement par double-clic |
 
 ## Dépendances utilisées
 
