@@ -39,9 +39,12 @@ var (
 )
 
 const (
-	maxLength       = 1024
-	maxConsoleCount = 100
-	maxExportCount  = 1000
+	defaultLength    = 16
+	defaultCount     = 1
+	defaultSeparator = "-"
+	maxLength        = 1024
+	maxConsoleCount  = 100
+	maxExportCount   = 1000
 )
 
 type options struct {
@@ -85,8 +88,8 @@ func main() {
 func parseOptions() options {
 	var opts options
 	flag.Usage = printUsage
-	flag.IntVar(&opts.length, "l", 16, "`longueur` de chaque mot de passe, entre 4 et 1024")
-	flag.IntVar(&opts.count, "n", 1, "`nombre` de mots de passe à générer, jusqu'à 100 en console, 1000 avec -export")
+	flag.IntVar(&opts.length, "l", defaultLength, "`longueur` de chaque mot de passe, entre 4 et 1024")
+	flag.IntVar(&opts.count, "n", defaultCount, "`nombre` de mots de passe à générer, jusqu'à 100 en console, 1000 avec -export")
 	flag.StringVar(&opts.exportPath, "export", "", "écrit les mots de passe dans ce `fichier` au lieu de les afficher")
 	flag.BoolVar(&opts.force, "force", false, "écrase le fichier d'export sans demander confirmation")
 	flag.BoolVar(&opts.noSymbols, "no-symbols", false, "n'utilise aucun symbole")
@@ -103,7 +106,7 @@ func parseOptions() options {
 	flag.IntVar(&opts.minSymbols, "min-symbols", 0, "impose au moins `n` symboles")
 	flag.BoolVar(&opts.clip, "clip", false, "copie les mots de passe dans le presse-papier sans les afficher")
 	flag.IntVar(&opts.groupSize, "group", 0, "sépare chaque mot de passe en groupes de `n` caractères")
-	flag.StringVar(&opts.separator, "sep", "-", "`texte` placé entre les groupes de -group")
+	flag.StringVar(&opts.separator, "sep", defaultSeparator, "`texte` placé entre les groupes de -group")
 	flag.BoolVar(&opts.json, "json", false, "écrit les mots de passe au format JSON")
 	flag.BoolVar(&opts.csv, "csv", false, "écrit les mots de passe au format CSV (colonnes index,password)")
 	flag.BoolVar(&opts.startLetter, "start-letter", false, "le premier caractère est toujours une lettre")
@@ -118,50 +121,16 @@ func parseOptions() options {
 }
 
 func run(opts options) error {
-	if opts.clip && opts.exportPath != "" {
-		return errors.New("-clip et -export ne peuvent pas être utilisés ensemble")
-	}
-	if opts.groupSize < 0 {
-		return errors.New("-group ne peut pas être négatif")
-	}
-	if opts.separator == "" {
-		return errors.New("-sep ne peut pas être vide")
-	}
-	if err := checkAffix("-prefix", opts.prefix); err != nil {
-		return err
-	}
-	if err := checkAffix("-suffix", opts.suffix); err != nil {
-		return err
-	}
-	if opts.json && opts.csv {
-		return errors.New("-json et -csv ne peuvent pas être utilisés ensemble")
-	}
-	if opts.clip && (opts.json || opts.csv) {
-		return errors.New("-clip ne peut pas être utilisé avec -json ou -csv")
-	}
-	if opts.length > maxLength {
-		return fmt.Errorf("la longueur doit être d'au plus %d", maxLength)
-	}
-	if err := checkCount(opts); err != nil {
+	if err := checkOutputOptions(opts); err != nil {
 		return err
 	}
 	chars, err := buildCharset(opts)
 	if err != nil {
 		return err
 	}
-
-	passwords, err := GenerateMany(chars, opts.length, opts.count)
+	passwords, err := formattedPasswords(opts, chars)
 	if err != nil {
 		return err
-	}
-
-	if opts.groupSize > 0 {
-		for i, password := range passwords {
-			passwords[i] = groupPassword(password, opts.groupSize, opts.separator)
-		}
-	}
-	for i, password := range passwords {
-		passwords[i] = opts.prefix + password + opts.suffix
 	}
 	if document, isStructured := structuredOutput(opts, passwords); isStructured {
 		if opts.exportPath == "" {
@@ -178,6 +147,48 @@ func run(opts options) error {
 		return nil
 	}
 	return exportPasswords(opts.exportPath, opts.force, passwords)
+}
+
+func checkOutputOptions(opts options) error {
+	if opts.clip && opts.exportPath != "" {
+		return errors.New("-clip et -export ne peuvent pas être utilisés ensemble")
+	}
+	if opts.json && opts.csv {
+		return errors.New("-json et -csv ne peuvent pas être utilisés ensemble")
+	}
+	if opts.clip && (opts.json || opts.csv) {
+		return errors.New("-clip ne peut pas être utilisé avec -json ou -csv")
+	}
+	return checkCount(opts)
+}
+
+func formattedPasswords(opts options, chars charset) ([]string, error) {
+	if opts.groupSize < 0 {
+		return nil, errors.New("-group ne peut pas être négatif")
+	}
+	if opts.separator == "" {
+		return nil, errors.New("-sep ne peut pas être vide")
+	}
+	if err := checkAffix("-prefix", opts.prefix); err != nil {
+		return nil, err
+	}
+	if err := checkAffix("-suffix", opts.suffix); err != nil {
+		return nil, err
+	}
+	if opts.length > maxLength {
+		return nil, fmt.Errorf("la longueur doit être d'au plus %d", maxLength)
+	}
+	passwords, err := GenerateMany(chars, opts.length, opts.count)
+	if err != nil {
+		return nil, err
+	}
+	for i, password := range passwords {
+		if opts.groupSize > 0 {
+			password = groupPassword(password, opts.groupSize, opts.separator)
+		}
+		passwords[i] = opts.prefix + password + opts.suffix
+	}
+	return passwords, nil
 }
 
 func checkAffix(flagName, text string) error {
@@ -343,11 +354,14 @@ func isTerminal(file *os.File) bool {
 }
 
 func header(count int, participle, suffix string) string {
-	label := "mot de passe " + participle
+	return countStyle.Render(strconv.Itoa(count)) + labelStyle.Render(passwordLabel(count, participle)+suffix)
+}
+
+func passwordLabel(count int, participle string) string {
 	if count > 1 {
-		label = "mots de passe " + participle + "s"
+		return "mots de passe " + participle + "s"
 	}
-	return countStyle.Render(strconv.Itoa(count)) + labelStyle.Render(label+suffix)
+	return "mot de passe " + participle
 }
 
 func clipPasswords(passwords []string) error {
