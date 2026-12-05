@@ -4,6 +4,8 @@ Générateur de mots de passe en ligne de commande pour **Windows**, écrit en G
 
 Les mots de passe sont générés à partir du générateur aléatoire cryptographique de Windows (`BCryptGenRandom`, via `bcrypt.dll`) et affichés dans la console, copiés dans le presse-papier ou exportés dans un fichier.
 
+![Mots de passe copiés dans le presse-papier avec Ctrl+C](assets/presse-papier.png)
+
 ## Fonctionnalités
 
 - Aléatoire cryptographique fourni directement par l'API Windows CNG (`BCryptGenRandom`).
@@ -147,8 +149,6 @@ Aucun mot de passe n'est généré à l'ouverture ni pendant la modification des
 | `Échap`, `Ctrl+Q` | Quitter |
 
 ![Interface interactive](assets/interface.png)
-
-![Mots de passe copiés dans le presse-papier avec Ctrl+C](assets/presse-papier.png)
 
 ## Structure du projet
 
