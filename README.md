@@ -154,13 +154,25 @@ Aucun mot de passe n'est généré à l'ouverture ni pendant la modification des
 
 | Fichier | Rôle |
 |---------|------|
-| `main.go` | Lecture des options (`flag`), affichage (Lip Gloss) et confirmation d'écrasement (Bubble Tea) |
-| `gen.go` | Jeux de caractères et génération des mots de passe |
-| `clipboard.go` | Copie dans le presse-papier |
-| `format.go` | Formats de sortie structurés (JSON, CSV) |
-| `help.go` | Aide affichée par `-help` (options regroupées par thème et exemples) |
-| `imports.go` | Chargement des DLL Windows et déclaration de leurs fonctions |
-| `ui.go` | Interface interactive (Bubble Tea) et détection du lancement par double-clic |
+| `main.go` | Point d'entrée : choix entre la ligne de commande et l'interface interactive |
+| `config/options.go` | Déclaration des options (`flag`) et vérification des combinaisons incompatibles |
+| `config/charset.go` | Traduction des options en jeu de caractères (alphabets d'encodage, minimums) |
+| `config/passwords.go` | Génération et mise en forme des mots de passe selon les options, choix du format de sortie |
+| `config/help.go` | Aide affichée par `-help` (options regroupées par thème et exemples) |
+| `password/charset.go` | Jeux de caractères, catégories et exclusions |
+| `password/random.go` | Tirage aléatoire sans biais via BCryptGenRandom |
+| `password/generate.go` | Génération des mots de passe (minimums, première lettre, sans répétition) |
+| `format/format.go` | Groupes de caractères et formats de sortie (liste numérotée, JSON, CSV) |
+| `clipboard/clipboard.go` | Copie dans le presse-papier, hors historique Windows |
+| `console/style.go` | Styles partagés (Lip Gloss) et en-têtes |
+| `console/terminal.go` | Détection de la console et du lancement par double-clic |
+| `console/print.go` | Affichage des mots de passe et copie avec `-clip` |
+| `console/export.go` | Écriture du fichier d'export et confirmation d'écrasement (Bubble Tea) |
+| `ui/form.go` | Interface interactive (Bubble Tea) : modèle, champs et clavier |
+| `ui/state.go` | État du formulaire et conversion vers les options de la ligne de commande |
+| `ui/fields.go` | Types de champs et leur édition (case à cocher, nombre, choix, texte) |
+| `ui/actions.go` | Actions de l'interface : générer, copier, exporter |
+| `ui/view.go` | Rendu de l'interface : aperçu, colonnes, aide et raccourcis |
 
 ## Dépendances utilisées
 

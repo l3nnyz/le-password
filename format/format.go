@@ -1,11 +1,11 @@
-package main
+package format
 
 import (
 	"strconv"
 	"strings"
 )
 
-func renderJSON(passwords []string) string {
+func JSON(passwords []string) string {
 	var document strings.Builder
 	document.WriteString("[\n")
 	for i, password := range passwords {
@@ -19,24 +19,7 @@ func renderJSON(passwords []string) string {
 	return document.String()
 }
 
-func structuredOutput(opts options, passwords []string) (string, bool) {
-	if opts.json {
-		return renderJSON(passwords), true
-	}
-	if opts.csv {
-		return renderCSV(passwords), true
-	}
-	return "", false
-}
-
-func renderExport(opts options, passwords []string) string {
-	if document, isStructured := structuredOutput(opts, passwords); isStructured {
-		return document
-	}
-	return renderNumberedList(passwords)
-}
-
-func renderNumberedList(passwords []string) string {
+func NumberedList(passwords []string) string {
 	var document strings.Builder
 	for i, password := range passwords {
 		document.WriteString(strconv.Itoa(i+1) + ": " + password + "\n")
@@ -44,7 +27,7 @@ func renderNumberedList(passwords []string) string {
 	return document.String()
 }
 
-func renderCSV(passwords []string) string {
+func CSV(passwords []string) string {
 	var document strings.Builder
 	document.WriteString("index,password\n")
 	for i, password := range passwords {
@@ -54,7 +37,7 @@ func renderCSV(passwords []string) string {
 	return document.String()
 }
 
-func groupPassword(password string, groupSize int, separator string) string {
+func Group(password string, groupSize int, separator string) string {
 	var grouped strings.Builder
 	for start := 0; start < len(password); start += groupSize {
 		if start > 0 {
