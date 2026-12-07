@@ -33,15 +33,18 @@ const (
 	clipboardRetryDelay   = 20 * time.Millisecond
 )
 
+var privacyFormatNames = []string{
+	"ExcludeClipboardContentFromMonitorProcessing",
+	"CanIncludeInClipboardHistory",
+	"CanUploadToCloudClipboard",
+}
+
 func Copy(text string) error {
 	utf16Text, err := windows.UTF16FromString(text)
 	if err != nil {
 		return err
 	}
-	historyExclusionName, err := windows.UTF16PtrFromString("ExcludeClipboardContentFromMonitorProcessing")
-	if err != nil {
-		return err
-	}
+	textBytes := unsafe.Slice((*byte)(unsafe.Pointer(&utf16Text[0])), len(utf16Text)*int(unsafe.Sizeof(utf16Text[0])))
 
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -55,15 +58,25 @@ func Copy(text string) error {
 		return fmt.Errorf("impossible de vider le presse-papier : %w", callErr)
 	}
 
-	historyExclusion, _, callErr := registerClipboardFormat.Call(uintptr(unsafe.Pointer(historyExclusionName)))
-	if historyExclusion == 0 {
-		return fmt.Errorf("impossible d'exclure le mot de passe de l'historique : %w", callErr)
+	for _, formatName := range privacyFormatNames {
+		if err := disallowWithFormat(formatName); err != nil {
+			return err
+		}
 	}
-	exclusionMarker := []uint16{0}
-	if err := putOnClipboard(historyExclusion, exclusionMarker); err != nil {
+	return putOnClipboard(clipboardUnicodeText, textBytes)
+}
+
+func disallowWithFormat(formatName string) error {
+	formatNamePtr, err := windows.UTF16PtrFromString(formatName)
+	if err != nil {
 		return err
 	}
-	return putOnClipboard(clipboardUnicodeText, utf16Text)
+	privacyFormat, _, callErr := registerClipboardFormat.Call(uintptr(unsafe.Pointer(formatNamePtr)))
+	if privacyFormat == 0 {
+		return fmt.Errorf("impossible d'enregistrer le format %s : %w", formatName, callErr)
+	}
+	disallowedDword := make([]byte, 4)
+	return putOnClipboard(privacyFormat, disallowedDword)
 }
 
 func waitForClipboard() error {
@@ -79,8 +92,8 @@ func waitForClipboard() error {
 	return fmt.Errorf("presse-papier inaccessible : %w", lastErr)
 }
 
-func putOnClipboard(format uintptr, content []uint16) error {
-	byteCount := uintptr(len(content)) * unsafe.Sizeof(content[0])
+func putOnClipboard(format uintptr, content []byte) error {
+	byteCount := uintptr(len(content))
 	memory, _, callErr := globalAlloc.Call(globalMoveable, byteCount)
 	if memory == 0 {
 		return fmt.Errorf("allocation pour le presse-papier impossible : %w", callErr)

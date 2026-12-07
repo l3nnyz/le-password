@@ -110,7 +110,7 @@ Si le fichier d'export existe déjà, le programme demande s'il faut l'écraser 
 
 ![Export annulé puis forcé avec -force](assets/export-cancel.png)
 
-Avec `-clip`, le contenu est exclu de l'historique du presse-papier de Windows. Il y reste jusqu'à la prochaine copie.
+Avec `-clip`, le contenu est exclu de l'historique du presse-papier de Windows (Win+V), de la synchronisation cloud entre appareils et des gestionnaires de presse-papier qui respectent ces marqueurs. Il y reste jusqu'à la prochaine copie.
 
 Quand la sortie est redirigée (pipe ou fichier), les mots de passe sont écrits bruts, un par ligne, sans cadre ni couleurs.
 
